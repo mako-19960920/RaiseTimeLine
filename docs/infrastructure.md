@@ -93,7 +93,7 @@ HTTPS で公開するには、独自ドメインと ACM の証明書が要る。
 - `/api/*` → Spring Boot（localhost:8080）にプロキシ
 - `/` → React 静的ファイルを配信
 - SPA 対応：存在しないパスは `index.html` にフォールバック
-- 画像のアップロード（5MB まで）を通すため、`client_max_body_size` は 6MB にする
+- 画像のアップロード（5MB まで）を通すため、`client_max_body_size` は 6MB にする。Spring Boot 側も、`application.yml` で `spring.servlet.multipart.max-file-size` を 5MB、`max-request-size` を 6MB にする（設定しないと 1MB までしか受け取らない）
 
 ### ディレクトリ構成（EC2 上）
 
