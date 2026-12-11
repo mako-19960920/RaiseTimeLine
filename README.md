@@ -174,7 +174,7 @@ TaskManagement（5433 / 8080 / 5173）と同時に動かせるよう、別の番
 エラーのときは、次の形で理由を返します。画面は `message` をそのまま表示します。
 
 ```json
-{ "status": 400, "message": "本文は1〜280文字で入力してください。" }
+{ "status": 400, "message": "投稿テキストを入力してください" }
 ```
 
 | ステータス | 意味 |
@@ -185,7 +185,6 @@ TaskManagement（5433 / 8080 / 5173）と同時に動かせるよう、別の番
 | 404 | 対象が無い |
 | 409 | メールアドレスかユーザー名が、すでに使われている |
 
-リクエストと応答の JSON の形は、[docs/features/post.md](docs/features/post.md) と [docs/features/comment.md](docs/features/comment.md) にあります。
 
 ## データベース
 
@@ -248,8 +247,8 @@ RaiseTimeLine/
 | [docs/features.md](docs/features.md) | 機能要件定義書（機能一覧・主要ユースケース） |
 | [docs/features/authentication.md](docs/features/authentication.md) | 認証機能定義書 |
 | [docs/features/timeline.md](docs/features/timeline.md) | タイムライン機能定義書 |
-| [docs/features/post.md](docs/features/post.md) | 機能定義書：投稿（作成・編集・削除・画像添付） |
-| [docs/features/comment.md](docs/features/comment.md) | 機能定義書：コメント |
+| [docs/features/post.md](docs/features/post.md) | 投稿機能定義書 |
+| [docs/features/comment.md](docs/features/comment.md) | コメント機能定義書 |
 | [docs/features/like.md](docs/features/like.md) | いいね機能定義書 |
 | [docs/features/profile.md](docs/features/profile.md) | プロフィール・フォロー機能定義書 |
 | [docs/features/user-search.md](docs/features/user-search.md) | ユーザー検索機能定義書 |

@@ -76,7 +76,7 @@
 
 - API はすべて `/api` の下に置き、JSON でやり取りする（画像を送るときは `multipart/form-data`）
 - `/api/auth/register`（ユーザー登録）と `/api/auth/login`（ログイン）以外は、`Authorization: Bearer <JWTトークン>` のヘッダーが必要。無い、または有効期限切れのときは 401 を返す
-- エラーのときは `{ "status": 400, "message": "本文は1〜280文字で入力してください。" }` の形で返し、画面は `message` をそのまま表示する
+- エラーのときは `{ "status": 400, "message": "投稿テキストを入力してください" }` の形で返し、画面は `message` をそのまま表示する
 
 | ステータス | 意味 |
 | --- | --- |
