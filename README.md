@@ -1,0 +1,267 @@
+# RaiseTimeLine
+
+X（旧 Twitter）のような、テキスト中心のタイムライン型 SNS を、学習のために作る Web アプリです。複数の利用者が短い文章（280文字まで）と画像1枚を投稿し、いいねとコメントで反応し合います。投稿ごとに、いいね数とコメント数が分かります。
+
+X との違いは、**インプレッション数（閲覧数）を出さないこと**と、**リツイート（リポスト）を作らないこと**です。
+
+> 今は要件定義の段階で、設計書（`docs/`）だけがあります。アプリのコードはまだありません。下の「はじめかた」「API」などは、設計書で決めた**予定**です。
+
+## 目次
+
+- [できること](#できること)
+- [技術スタック](#技術スタック)
+- [しくみ](#しくみ)
+- [はじめかた](#はじめかた)
+- [API](#api)
+- [データベース](#データベース)
+- [AWS で動かす](#aws-で動かす)
+- [フォルダ構成](#フォルダ構成)
+- [ドキュメント](#ドキュメント)
+- [開発の進め方](#開発の進め方)
+
+## できること
+
+ログインして使います。ログインしていない人が開けるのは、ユーザー登録画面とログイン画面だけです。
+
+| 機能 | 内容 | 機能定義書 |
+| --- | --- | --- |
+| ユーザー登録・ログイン | メールアドレス・パスワード・ユーザー名で登録し、メールアドレスとパスワードでログインする。ログイン状態は JWT（有効期限24時間）で管理する | [authentication.md](docs/features/authentication.md) |
+| タイムライン | 「全体」と「フォロー中」の2種類をタブで切り替える。新しい順に並べ、段階的に読み込む | [timeline.md](docs/features/timeline.md) |
+| 投稿 | 本文（1〜280文字、必須）と画像1枚（JPG・PNG、5MB まで、付けなくてもよい）を投稿する。自分の投稿は、タイムラインから編集・削除できる | [post.md](docs/features/post.md) |
+| コメント | 投稿にコメントする。コメントへの返信もでき、返信への返信もできる（段数の制限なし）。コメント数は返信を含めて数える | [comment.md](docs/features/comment.md) |
+| いいね | 投稿にいいねする。もう一度押すと取り消す。1人1投稿1回まで。自分の投稿にもいいねできる | [like.md](docs/features/like.md) |
+| プロフィール・フォロー | アイコン、表示名、ユーザー名、自己紹介の表示と編集。フォロー・フォロー解除（解除の前に確認する）。フォロー数・フォロワー数と、その一覧 | [profile.md](docs/features/profile.md) |
+| ユーザー検索 | ヘッダーの検索アイコンからユーザー検索画面を開き、ユーザー名か表示名の部分一致で探す。検索欄が空のときは、おすすめユーザーを出す | [user-search.md](docs/features/user-search.md) |
+
+### 画面
+
+| No | 画面 | 内容 |
+| --- | --- | --- |
+| 1 | ユーザー登録画面 | メールアドレス、パスワード、パスワード確認、ユーザー名の入力 |
+| 2 | ログイン画面 | メールアドレス、パスワードの入力 |
+| 3 | タイムライン画面 | 全体／フォロー中のタブ、投稿カードの一覧 |
+| 4 | 投稿作成モーダル | 本文と画像の入力 |
+| 5 | 投稿編集モーダル | 自分の投稿の編集 |
+| 6 | 投稿詳細画面 | 投稿の全文と、コメント・返信の一覧 |
+| 7 | プロフィール画面 | ユーザーの情報と、その人の投稿一覧 |
+| 8 | プロフィール編集画面 | アイコン、表示名、ユーザー名、自己紹介の編集 |
+| 9 | ユーザー検索画面 | 検索欄、検索結果、おすすめユーザー |
+| 10 | フォロー/フォロワー一覧画面 | フォロー中・フォロワーのユーザーの一覧 |
+| 11 | 削除確認ダイアログ | 投稿・コメントの削除と、フォロー解除の確認 |
+
+ワイヤーフレームと画面遷移図は [docs/screen-design.md](docs/screen-design.md) にあります。
+
+### 作らないもの
+
+- インプレッション数の表示、リツイート（リポスト）・引用
+- ダイレクトメッセージ、通知、ハッシュタグ、ブックマーク、投稿の検索（将来の拡張候補）
+- 動画の投稿、1投稿への複数画像
+- パスワードの変更・再設定、メールアドレスの変更、退会
+- スマートフォン向けの画面（PC の画面幅 1024px 以上が対象）
+
+## 技術スタック
+
+| 層 | 役割 | 技術 | バージョン |
+| --- | --- | --- | --- |
+| フロントエンド | フレームワーク | React | 19.2.x |
+| フロントエンド | 言語 | TypeScript | 5.9.x |
+| フロントエンド | ビルドツール | Vite | 7.3.x |
+| フロントエンド | UI コンポーネント | Material UI（@mui/material） | 7.3.x |
+| フロントエンド | パッケージ管理 | npm | 10.9.x |
+| バックエンド | 言語 | Java | 25 |
+| バックエンド | フレームワーク | Spring Boot | 4.0.3 |
+| バックエンド | ビルドツール | Gradle | 9.3.1 |
+| データベース | RDBMS | PostgreSQL | 17 |
+| インフラ | クラウド | AWS（EC2 + RDS + ALB + S3、画像の配信に CloudFront） | - |
+| インフラ | IaC | Terraform | 1.x |
+
+ログイン（Spring Security、JWT）、DB アクセス（Spring Data JPA）、テーブルの作成（Flyway）、画像の保存（AWS SDK for Java v2）、画面の移動（React Router）などのライブラリは、[docs/tech-stack.md](docs/tech-stack.md) の「6. 追加ライブラリ」にまとめています。
+
+## しくみ
+
+開発中（PC）の予定の構成です。
+
+```mermaid
+flowchart LR
+  browser["ブラウザ<br>http://localhost:5174"]
+  vite["画面<br>Vite + React<br>ポート 5174"]
+  api["API<br>Spring Boot<br>ポート 8081"]
+  db[("データベース<br>PostgreSQL（Docker）<br>ポート 5434")]
+  s3[("画像<br>AWS S3")]
+
+  browser --> vite
+  vite -- "/api を転送" --> api
+  api --> db
+  api --> s3
+```
+
+1. ブラウザは画面（5174）を開く
+2. 画面が `/api/...` を呼ぶと、Vite がそれを API（8081）へ転送する（`frontend/vite.config.ts` の proxy）
+3. API はデータベース（5434）を読み書きして、JSON で返す。画像は S3 に保存する
+4. ログインすると API から JWT を受け取り、画面はブラウザ（`localStorage`）に保存する。そのあとの API には、`Authorization: Bearer <JWT>` を付けて送る
+
+いいね数、コメント数、フォロー数、フォロワー数は、テーブルに保存せず、読むたびに数えます（数のずれを防ぐため）。
+
+## はじめかた
+
+アプリのコードができたら、ここに手順を書きます。今決まっているのは、次のことです。
+
+### 必要なもの（予定）
+
+| ツール | 用途 |
+| --- | --- |
+| [Docker Desktop](https://www.docker.com/products/docker-desktop/) | PostgreSQL を動かす |
+| Java 25（JDK） | バックエンドを動かす（TaskManagement の Java 21 とは別に入れる） |
+| [Node.js](https://nodejs.org/)（npm 付き） | フロントエンドを動かす |
+
+Gradle は `gradlew.bat`（Gradle Wrapper）が自動で用意するので、別に入れる必要はありません。
+
+### ポート（変えないこと）
+
+TaskManagement（5433 / 8080 / 5173）と同時に動かせるよう、別の番号にします。
+
+| 役割 | ポート | 書く場所 |
+| --- | --- | --- |
+| DB（PostgreSQL / Docker） | 5434 | `docker-compose.yml`（`5434:5432`） |
+| API（Spring Boot） | 8081 | `backend/src/main/resources/application.yml`（`server.port`） |
+| 画面（Vite + React） | 5174 | `frontend/vite.config.ts`（`server.port` と `strictPort: true`） |
+
+- ポートは、上の設定ファイルに書く。起動コマンドに `--port` や `--server.port` を付けて変えない（RaiseTech フォルダのフックがブロックする）
+- 画面の `/api` は 8081 へ転送し（`vite.config.ts` の proxy）、API の CORS は 5174 だけを許可する
+- Vite は `strictPort: true` にするので、5174 が使用中だと別のポートにずれず、エラーで止まる
+
+### 秘密の値
+
+次の値は、コードと Git に書かず、環境変数で渡します。`.env` は Git に入れません（`.gitignore`）。
+
+| 環境変数 | 中身 |
+| --- | --- |
+| `DB_URL`、`DB_USERNAME`、`DB_PASSWORD` | データベースの接続先とパスワード |
+| `JWT_SECRET` | JWT の署名の鍵 |
+| `S3_BUCKET` | 画像を置く S3 のバケット名 |
+| `IMAGE_BASE_URL` | 画像の URL の頭に付ける CloudFront の URL |
+
+## API
+
+すべて `/api` の下に置き、JSON でやり取りします（画像を送るときは `multipart/form-data`）。ユーザー登録とログイン以外は、`Authorization: Bearer <JWT>` のヘッダーが必要です。共通の決まりは [docs/requirements.md](docs/requirements.md) の「3.5 API 共通ルール」にあります。
+
+| 機能 | メソッド | パス | 内容 |
+| --- | --- | --- | --- |
+| 認証 | POST | `/api/auth/register` | ユーザー登録 |
+| 認証 | POST | `/api/auth/login` | ログイン。JWT を返す |
+| 認証 | GET | `/api/auth/me` | ログイン中の自分の情報 |
+| タイムライン | GET | `/api/timeline/all` | 全体タイムライン |
+| タイムライン | GET | `/api/timeline/following` | フォロー中タイムライン（自分の投稿も含む） |
+| 投稿 | POST | `/api/posts` | 投稿する（`multipart/form-data`） |
+| 投稿 | GET | `/api/posts/{id}` | 投稿を1件返す |
+| 投稿 | PUT | `/api/posts/{id}` | 自分の投稿を編集する |
+| 投稿 | DELETE | `/api/posts/{id}` | 自分の投稿を削除する（コメントといいねも消える） |
+| コメント | GET | `/api/posts/{id}/comments` | 投稿のコメントと返信の一覧 |
+| コメント | POST | `/api/posts/{id}/comments` | コメント・返信する（返信のときは `parentCommentId` を送る） |
+| コメント | DELETE | `/api/comments/{id}` | 自分のコメントを削除する（返信も消える） |
+| いいね | POST | `/api/posts/{id}/like` | いいねする |
+| いいね | DELETE | `/api/posts/{id}/like` | いいねを取り消す |
+| プロフィール | GET | `/api/users/{username}` | プロフィール |
+| プロフィール | GET | `/api/users/{username}/posts` | そのユーザーの投稿一覧 |
+| プロフィール | PUT | `/api/profile` | 自分のプロフィールを編集する（`multipart/form-data`） |
+| フォロー | POST | `/api/users/{username}/follow` | フォローする |
+| フォロー | DELETE | `/api/users/{username}/follow` | フォローを解除する |
+| フォロー | GET | `/api/users/{username}/following` | フォロー一覧 |
+| フォロー | GET | `/api/users/{username}/followers` | フォロワー一覧 |
+| 検索 | GET | `/api/search/users?q=検索語` | ユーザー検索 |
+| 検索 | GET | `/api/recommended-users` | おすすめユーザー |
+
+エラーのときは、次の形で理由を返します。画面は `message` をそのまま表示します。
+
+```json
+{ "status": 400, "message": "本文は1〜280文字で入力してください。" }
+```
+
+| ステータス | 意味 |
+| --- | --- |
+| 400 | 入力の値が不正 |
+| 401 | 未ログイン、JWT の有効期限切れ、ログイン失敗 |
+| 403 | 本人ではないので操作できない |
+| 404 | 対象が無い |
+| 409 | メールアドレスかユーザー名が、すでに使われている |
+
+リクエストと応答の JSON の形は、[docs/features/post.md](docs/features/post.md) と [docs/features/comment.md](docs/features/comment.md) にあります。
+
+## データベース
+
+PostgreSQL に5つのテーブルを作ります。テーブルの作成と変更は Flyway で行います。
+
+| テーブル | 内容 |
+| --- | --- |
+| `users` | ユーザー（メールアドレス、パスワードのハッシュ、ユーザー名、表示名、自己紹介、アイコン画像の URL） |
+| `posts` | 投稿（本文、画像の URL） |
+| `comments` | コメントと返信（`parent_comment_id` が返信先。NULL なら投稿へのコメント） |
+| `likes` | いいね（同じ人が同じ投稿に2回いいねできないよう、ユニーク制約を付ける） |
+| `follows` | フォロー（同じ人を2回フォローできない、自分自身はフォローできない） |
+
+ER 図・テーブル定義・インデックス・制約は [docs/database-design.md](docs/database-design.md) にあります。
+
+## AWS で動かす
+
+AWS でサーバーを作るかはまだ決めていません。作るときの予定の構成は、次のとおりです。構成図と設計方針は [docs/infrastructure.md](docs/infrastructure.md) にあります。
+
+| 項目 | 内容 |
+| --- | --- |
+| 構成 | ALB → EC2（Nginx が画面のファイルを配り、`/api` を Spring Boot へ渡す）→ RDS for PostgreSQL |
+| 画像 | S3 に保存し、CloudFront を通してブラウザに届ける（S3 は非公開） |
+| HTTPS | 証明書は ACM で作って ALB に付ける。独自ドメインはインフラ設計時に決める |
+| ネットワーク | ALB と RDS のため、サブネットは2つの AZ に1つずつ作る。RDS はプライベートサブネットに置く |
+| 作り方 | Terraform（`terraform/`） |
+| まだ決めていないこと | EC2 の台数、ドメイン |
+
+## フォルダ構成
+
+```
+RaiseTimeLine/
+├── README.md               … このファイル
+├── .gitignore              … Git に入れないファイル（.env、logs/、node_modules/ など）
+├── .claude/skills/quality-check/SKILL.md … Claude Code の品質チェックスキル（TaskManagement から持ってきたもの）
+└── docs/                   … 設計書
+    ├── requirements.md     … 要件定義書
+    ├── features.md         … 機能要件定義書（機能一覧・主要ユースケース）
+    ├── features/           … 機能ごとの機能定義書
+    │   ├── authentication.md … 認証（登録・ログイン・ログアウト）
+    │   ├── timeline.md     … タイムライン
+    │   ├── post.md         … 投稿（作成・編集・削除・画像）
+    │   ├── comment.md      … コメント・返信
+    │   ├── like.md         … いいね
+    │   ├── profile.md      … プロフィール・フォロー
+    │   └── user-search.md  … ユーザー検索
+    ├── screen-design.md    … 画面設計書
+    ├── database-design.md  … データベース設計書
+    ├── tech-stack.md       … 技術スタック
+    └── infrastructure.md   … インフラ構成
+```
+
+実装を始めたら、`frontend/`（画面）、`backend/`（API）、`terraform/`（AWS の構成）、`docker-compose.yml`（PostgreSQL）を足す予定です。
+
+## ドキュメント
+
+| ファイル | 内容 |
+| --- | --- |
+| [docs/requirements.md](docs/requirements.md) | 要件定義書（概要、機能要件、非機能要件、API 共通ルール、将来の拡張候補、制約事項） |
+| [docs/features.md](docs/features.md) | 機能要件定義書（機能一覧・主要ユースケース） |
+| [docs/features/authentication.md](docs/features/authentication.md) | 認証機能定義書 |
+| [docs/features/timeline.md](docs/features/timeline.md) | タイムライン機能定義書 |
+| [docs/features/post.md](docs/features/post.md) | 機能定義書：投稿（作成・編集・削除・画像添付） |
+| [docs/features/comment.md](docs/features/comment.md) | 機能定義書：コメント |
+| [docs/features/like.md](docs/features/like.md) | いいね機能定義書 |
+| [docs/features/profile.md](docs/features/profile.md) | プロフィール・フォロー機能定義書 |
+| [docs/features/user-search.md](docs/features/user-search.md) | ユーザー検索機能定義書 |
+| [docs/screen-design.md](docs/screen-design.md) | 画面設計書（画面一覧・ワイヤーフレーム・画面遷移図・画面要件） |
+| [docs/database-design.md](docs/database-design.md) | データベース設計書（ER 図・テーブル定義・インデックス・制約） |
+| [docs/tech-stack.md](docs/tech-stack.md) | 技術スタック |
+| [docs/infrastructure.md](docs/infrastructure.md) | インフラ構成（AWS 構成図・サービス一覧・デプロイ手順） |
+
+## 開発の進め方
+
+- 作業ごとに GitHub でイシューを作り、`<イシュー番号>-<内容>` のブランチで作業する（`main` へ直接コミットしない）
+- プルリクエストの本文に `Closes #イシュー番号` を書いて、マージする。マージしたブランチは自動で消える
+- `main` には保護のルールがある。プルリクエストを通さないとマージできない。管理者も同じ
+- コミットの前に、Claude Code の品質チェックスキル（`.claude/skills/quality-check/SKILL.md`）で確かめる。今の中身は TaskManagement 用（パスとポートが TaskManagement のもの）なので、アプリのコードができたら RaiseTimeLine 用に書き直す
+- 設計を変えたときは、`docs/` の関係する文書も一緒に直す

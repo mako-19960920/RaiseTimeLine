@@ -1,0 +1,28 @@
+# パスワードや API キーを書くファイル
+.env
+.env.*
+
+# サーバー起動のログ
+logs/
+
+# Claude Code の個人設定（人ごとに違う許可設定）
+.claude/settings.local.json
+
+# フロントエンド（実装開始後）
+node_modules/
+dist/
+
+# バックエンド（実装開始後）
+.gradle/
+build/
+
+# Terraform（実装開始後）。自宅の IP やパスワードが入るので Git に入れない
+*.tfvars
+!*.tfvars.example
+*.tfstate
+*.tfstate.backup
+.terraform/
+
+# OS・エディタ
+.DS_Store
+Thumbs.db

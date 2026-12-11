@@ -1,0 +1,55 @@
+# 技術スタック
+
+## 1. フロントエンド
+
+| 項目 | 技術 | バージョン |
+| --- | --- | --- |
+| フレームワーク | React | 19.2.x |
+| 言語 | TypeScript | 5.9.x |
+| ビルドツール | Vite | 7.3.x |
+| UIコンポーネント | Material UI (@mui/material) | 7.3.x |
+| パッケージ管理 | npm | 10.9.x |
+
+## 2. バックエンド
+
+| 項目 | 技術 | バージョン |
+| --- | --- | --- |
+| 言語 | Java | 25 |
+| フレームワーク | Spring Boot | 4.0.3 |
+| ビルドツール | Gradle | 9.3.1 |
+| API形式 | REST API | - |
+
+## 3. データベース
+
+| 項目 | 技術 | バージョン |
+| --- | --- | --- |
+| RDBMS | PostgreSQL | 17 |
+
+## 4. インフラ・デプロイ
+
+| 項目 | 技術 | バージョン |
+| --- | --- | --- |
+| クラウド | AWS (EC2 + RDS + ALB + S3) | - |
+| IaC | Terraform | 1.x |
+| Webサーバー | Nginx | 最新 |
+| プロセス管理 | systemd | - |
+
+詳細は [インフラ構成](infrastructure.md) を参照。
+
+## 5. 開発ツール
+
+| 項目 | 技術 | バージョン |
+| --- | --- | --- |
+| バージョン管理 | Git + GitHub | - |
+
+## 6. 追加ライブラリ
+
+| 項目 | 技術 | バージョン |
+| --- | --- | --- |
+| 画面の移動 | React Router | 実装開始時に決める |
+| 認証 | Spring Security | Spring Boot が決める版 |
+| JWT | Spring Security OAuth2 Resource Server | Spring Boot が決める版 |
+| DB アクセス | Spring Data JPA | Spring Boot が決める版 |
+| 入力チェック | Bean Validation（spring-boot-starter-validation） | Spring Boot が決める版 |
+| マイグレーション | Flyway | Spring Boot が決める版 |
+| 画像の保存 | AWS SDK for Java v2（S3） | 実装開始時に決める |
