@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RaiseTimeLine（プロトタイプ）</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 共通ヘッダー（ログイン画面・ユーザー登録画面では、ロゴだけを表示する） -->
+  <header class="app-header">
+    <div class="header-inner">
+      <button type="button" class="logo" id="header-logo">RaiseTL</button>
+      <nav class="header-nav" id="header-nav">
+        <button type="button" class="header-btn icon-btn" id="header-search" title="ユーザー検索" aria-label="ユーザー検索">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+        </button>
+        <button type="button" class="header-btn" id="header-profile">プロフィール</button>
+        <button type="button" class="header-btn" id="header-logout">ログアウト</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 1. ユーザー登録画面 -->
+    <section class="screen" id="screen-register" hidden>
+      <div class="card auth-card">
+        <h1 class="auth-title">RaiseTimeLine</h1>
+        <form id="register-form" novalidate>
+          <div class="field">
+            <label for="register-email">メールアドレス</label>
+            <input type="email" id="register-email" autocomplete="off">
+            <p class="field-error" data-error-for="register-email"></p>
+          </div>
+          <div class="field">
+            <label for="register-password">パスワード</label>
+            <input type="password" id="register-password" autocomplete="new-password">
+            <p class="field-error" data-error-for="register-password"></p>
+          </div>
+          <div class="field">
+            <label for="register-password-confirm">パスワード確認</label>
+            <input type="password" id="register-password-confirm" autocomplete="new-password">
+            <p class="field-error" data-error-for="register-password-confirm"></p>
+          </div>
+          <div class="field">
+            <label for="register-username">ユーザー名</label>
+            <input type="text" id="register-username" autocomplete="off">
+            <p class="field-error" data-error-for="register-username"></p>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">登録する</button>
+        </form>
+        <button type="button" class="link-btn auth-link" id="go-login">ログインはこちら →</button>
+      </div>
+    </section>
+
+    <!-- 2. ログイン画面 -->
+    <section class="screen" id="screen-login" hidden>
+      <div class="card auth-card">
+        <h1 class="auth-title">RaiseTimeLine</h1>
+        <p class="notice notice-success" id="login-notice" hidden></p>
+        <p class="notice notice-error" id="login-error" hidden></p>
+        <form id="login-form" novalidate>
+          <div class="field">
+            <label for="login-email">メールアドレス</label>
+            <input type="email" id="login-email" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="login-password">パスワード</label>
+            <input type="password" id="login-password" autocomplete="current-password">
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">ログイン</button>
+        </form>
+        <button type="button" class="link-btn auth-link" id="go-register">新規登録はこちら →</button>
+        <div class="demo-account">
+          <p>デモ用アカウント（プロトタイプ用）</p>
+          <p>メールアドレス：<code>demo@example.com</code></p>
+          <p>パスワード：<code>password123</code></p>
+          <button type="button" class="btn btn-outlined btn-small" id="fill-demo">デモ用アカウントを入力する</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. タイムライン画面 -->
+    <section class="screen" id="screen-timeline" hidden>
+      <div class="card toolbar">
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab" data-timeline-tab="all" role="tab">全体</button>
+          <button type="button" class="tab" data-timeline-tab="following" role="tab">フォロー中</button>
+        </div>
+        <button type="button" class="btn btn-primary" id="open-post-modal">+ 投稿する</button>
+      </div>
+      <div id="timeline-list" class="post-list"></div>
+      <div class="more-wrap">
+        <button type="button" class="btn btn-outlined" id="timeline-more" hidden>もっと見る</button>
+      </div>
+    </section>
+
+    <!-- 6. 投稿詳細画面 -->
+    <section class="screen" id="screen-detail" hidden>
+      <div class="card">
+        <button type="button" class="link-btn back-btn" data-back>← 戻る</button>
+        <div id="detail-post"></div>
+      </div>
+      <h2 class="section-title" id="detail-comment-title">コメント (0件)</h2>
+      <div id="detail-comments" class="comment-list"></div>
+      <form class="card comment-form" id="comment-form" novalidate>
+        <div class="comment-form-row">
+          <textarea id="comment-input" rows="2" placeholder="コメントを入力..."></textarea>
+          <button type="submit" class="btn btn-primary">送信</button>
+        </div>
+        <div class="form-foot">
+          <p class="field-error" id="comment-error"></p>
+          <span class="counter" id="comment-counter">残り 280文字</span>
+        </div>
+      </form>
+    </section>
+
+    <!-- 7. プロフィール画面 -->
+    <section class="screen" id="screen-profile" hidden>
+      <div class="card">
+        <button type="button" class="link-btn back-btn" data-back>← 戻る</button>
+        <div class="profile-head">
+          <div id="profile-avatar"></div>
+          <div id="profile-action"></div>
+        </div>
+        <p class="profile-name" id="profile-display-name"></p>
+        <p class="profile-username" id="profile-username"></p>
+        <p class="profile-bio" id="profile-bio"></p>
+        <div class="profile-counts">
+          <button type="button" class="link-btn" id="profile-following-count"></button>
+          <button type="button" class="link-btn" id="profile-followers-count"></button>
+        </div>
+      </div>
+      <h2 class="section-title">このユーザーの投稿</h2>
+      <div id="profile-posts" class="post-list"></div>
+    </section>
+
+    <!-- 8. プロフィール編集画面 -->
+    <section class="screen" id="screen-profile-edit" hidden>
+      <div class="card">
+        <div class="screen-head">
+          <button type="button" class="link-btn back-btn" data-back>← 戻る</button>
+          <h1 class="screen-title">プロフィール編集</h1>
+        </div>
+        <form id="profile-edit-form" novalidate>
+          <div class="field">
+            <span class="label">アイコン画像</span>
+            <div class="avatar-edit">
+              <div id="edit-avatar-preview"></div>
+              <button type="button" class="btn btn-outlined" id="edit-avatar-button">変更する</button>
+              <input type="file" id="edit-avatar-file" accept="image/jpeg,image/png" hidden>
+            </div>
+            <p class="field-error" data-error-for="edit-avatar-file"></p>
+          </div>
+          <div class="field">
+            <label for="edit-display-name">表示名</label>
+            <input type="text" id="edit-display-name">
+            <p class="field-error" data-error-for="edit-display-name"></p>
+          </div>
+          <div class="field">
+            <label for="edit-username">ユーザー名</label>
+            <input type="text" id="edit-username">
+            <p class="field-error" data-error-for="edit-username"></p>
+          </div>
+          <div class="field">
+            <label for="edit-bio">自己紹介</label>
+            <textarea id="edit-bio" rows="3"></textarea>
+            <div class="form-foot">
+              <p class="field-error" data-error-for="edit-bio"></p>
+              <span class="counter" id="edit-bio-counter">残り 160文字</span>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">保存する</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 9. ユーザー検索画面 -->
+    <section class="screen" id="screen-search" hidden>
+      <div class="card">
+        <div class="screen-head">
+          <button type="button" class="link-btn back-btn" data-back>← 戻る</button>
+          <h1 class="screen-title">ユーザー検索</h1>
+        </div>
+        <input type="search" id="search-input" class="search-input" placeholder="ユーザー名を入力...">
+      </div>
+      <h2 class="section-title" id="search-title">おすすめユーザー</h2>
+      <div id="search-results" class="user-list"></div>
+    </section>
+
+    <!-- 10. フォロー/フォロワー一覧画面 -->
+    <section class="screen" id="screen-follow" hidden>
+      <div class="card toolbar">
+        <div class="toolbar-left">
+          <button type="button" class="link-btn back-btn" data-back>← 戻る</button>
+          <div class="tabs" role="tablist">
+            <button type="button" class="tab" data-follow-tab="following" role="tab">フォロー中</button>
+            <button type="button" class="tab" data-follow-tab="followers" role="tab">フォロワー</button>
+          </div>
+        </div>
+        <span class="muted" id="follow-owner"></span>
+      </div>
+      <div id="follow-list" class="user-list"></div>
+    </section>
+  </main>
+
+  <!-- 4・5. 投稿作成/編集モーダル -->
+  <div class="overlay" id="post-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="post-modal-title">
+      <div class="modal-head">
+        <h2 id="post-modal-title">投稿する</h2>
+        <button type="button" class="icon-btn close-btn" id="post-modal-close" aria-label="閉じる">×</button>
+      </div>
+      <form id="post-form" novalidate>
+        <textarea id="post-text" rows="5" placeholder="テキストを入力..."></textarea>
+        <div class="form-foot">
+          <p class="field-error" id="post-text-error"></p>
+          <span class="counter" id="post-counter">残り 280文字</span>
+        </div>
+        <div class="image-preview" id="post-image-preview" hidden>
+          <img id="post-image-preview-img" alt="添付画像のプレビュー">
+          <button type="button" class="btn btn-outlined btn-small" id="post-image-remove">画像を削除</button>
+        </div>
+        <p class="field-error" id="post-image-error"></p>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-outlined" id="post-image-button">画像添付</button>
+          <input type="file" id="post-image-file" accept="image/jpeg,image/png" hidden>
+          <button type="submit" class="btn btn-primary" id="post-submit">投稿する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 11. 削除確認ダイアログ（投稿・コメントの削除、フォロー解除） -->
+  <div class="overlay" id="confirm-dialog" hidden>
+    <div class="modal modal-small" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+      <div class="modal-head">
+        <h2 id="confirm-title">確認</h2>
+        <button type="button" class="icon-btn close-btn" id="confirm-close" aria-label="閉じる">×</button>
+      </div>
+      <div id="confirm-message" class="confirm-message"></div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-outlined" id="confirm-cancel">キャンセル</button>
+        <button type="button" class="btn btn-danger" id="confirm-ok">削除する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 画面下の目印（本物のアプリと間違えないように） -->
+  <footer class="mock-footer">
+    これはプロトタイプ（Mock）です。データはメモリ上だけにあり、再読み込みすると最初の状態に戻ります。
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
