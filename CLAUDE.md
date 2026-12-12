@@ -80,7 +80,7 @@ X（旧 Twitter）のような、テキスト中心のタイムライン型 SNS 
 | `docs/features.md` | 機能要件定義書（機能一覧と、機能定義書へのリンク） |
 | `docs/features/*.md` | 7つの機能定義書（認証・タイムライン・投稿・コメント・いいね・プロフィール・ユーザー検索） |
 | `docs/screen-design.md` | 画面設計書（11画面。ほかの文書では `SCR-01`〜`SCR-11` と書く） |
-| `docs/database-design.md` | データベース設計書（5つのテーブル） |
+| `docs/database-design.md` | データベース設計書（ER 図・テーブル定義・インデックス・制約） |
 | `docs/tech-stack.md` | 技術スタック |
 | `docs/infrastructure.md` | インフラ構成（AWS） |
 
