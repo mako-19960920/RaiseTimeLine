@@ -218,7 +218,7 @@ AWS でサーバーを作るかはまだ決めていません。作るときの�
 ```
 RaiseTimeLine/
 ├── README.md               … このファイル
-├── CLAUDE.md               … Claude Code への指示（ポート、進め方、守ること）
+├── CLAUDE.md               … Claude Code のワークフロールール（イシュー・ブランチ名・コミット・PR の決まり、ポート、守ること）
 ├── .gitignore              … Git に入れないファイル（.env、logs/、node_modules/ など）
 ├── .claude/skills/          … Claude Code のスキル（RaiseTimeLine 専用）
 │   ├── quality-check/SKILL.md … 品質チェック（設計書の整合性、コードができたらコマンドとレビュー）
@@ -265,8 +265,12 @@ RaiseTimeLine/
 
 ## 開発の進め方
 
-- 作業ごとに GitHub でイシューを作り、`<イシュー番号>-<内容>` のブランチで作業する（`main` へ直接コミットしない）
-- プルリクエストの本文に `Closes #イシュー番号` を書いて、マージする。マージしたブランチは自動で消える
+決まりの全体は [CLAUDE.md](CLAUDE.md)（Claude Code ワークフロールール）にあります。
+
+- 作業の前に GitHub でイシューを作る（`gh issue create`）
+- ブランチ名は `<type>/#<イシュー番号>-<短い説明（英語ケバブケース）>` にする（例：`feature/#12-add-login`、`docs/#8-update-readme`）。type は `feature`・`fix`・`docs`・`chore`・`refactor`
+- コミットメッセージは Conventional Commits の形 `<type>: <説明>` にする。type は英語（`feat`・`fix`・`docs`・`chore`・`refactor`・`test`・`style`）、説明は日本語（例：`feat: ログイン機能を追加`）
+- プルリクエストのタイトルも Conventional Commits の形にし、本文に `Closes #イシュー番号` を書く。マージしたブランチは自動で消える
 - `main` には保護のルールがある。プルリクエストを通さないとマージできない。管理者も同じ
 - コミットの前に、Claude Code の品質チェックスキル（`.claude/skills/quality-check/SKILL.md`）で確かめる。今は設計書の整合性を確かめ、`frontend/`・`backend/`・`terraform/` ができたら、そのコマンドとレビューも行う。見つけた問題は直さずに報告する
 - サーバーの起動・再起動は、Claude Code のサーバー起動スキル（`.claude/skills/start-servers/SKILL.md`）を使う。決められたポートで起動し、ログを `logs/` に残す。アプリのコードができるまでは使えない（動かすと「まだアプリのコードがありません」と出て止まる）
