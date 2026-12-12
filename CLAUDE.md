@@ -1,0 +1,72 @@
+# RaiseTimeLine
+
+X（旧 Twitter）のような、テキスト中心のタイムライン型 SNS を、学習のために作る Web アプリ。複数の利用者が、短い文章（280文字まで）と画像1枚を投稿し、いいねとコメントで反応し合う。
+
+X との違いは、インプレッション数（閲覧数）を出さないことと、リツイート（リポスト）を作らないこと。
+
+## 今の状態
+
+- 要件定義の段階で、設計書（`docs/`）と `README.md` だけがある。アプリのコードはまだ無い
+- 実装を始めたら、`frontend/`（画面）、`backend/`（API）、`terraform/`（AWS の構成）、`docker-compose.yml`（PostgreSQL）を足す
+
+## 設計書
+
+| ファイル | 内容 |
+| --- | --- |
+| `docs/requirements.md` | 要件定義書（「3.5 API 共通ルール」「9. 制約事項」など） |
+| `docs/features.md` | 機能要件定義書（機能一覧と、機能定義書へのリンク） |
+| `docs/features/*.md` | 7つの機能定義書（認証・タイムライン・投稿・コメント・いいね・プロフィール・ユーザー検索） |
+| `docs/screen-design.md` | 画面設計書（11画面。ほかの文書では `SCR-01`〜`SCR-11` と書く） |
+| `docs/database-design.md` | データベース設計書（5つのテーブル） |
+| `docs/tech-stack.md` | 技術スタック |
+| `docs/infrastructure.md` | インフラ構成（AWS） |
+
+- 設計書は、講義と同じ形・同じ文言にそろえている。講義の文言を変えるときは、理由をユーザーに説明してから変える
+- 機能定義書は、7つとも5章の形（機能概要・機能要件・ユースケース・バリデーションルール・エラーケース）にする
+- 設計を変えたときは、関係する文書（要件定義書・機能定義書・画面設計書・データベース設計書・README）をまとめて直し、数字や名前を食い違わせない
+
+## 技術スタック
+
+| 層 | 技術 |
+| --- | --- |
+| フロントエンド | React 19.2 + TypeScript 5.9 + Vite 7.3 + Material UI 7.3（npm） |
+| バックエンド | Java 25 + Spring Boot 4.0.3 + Gradle 9.3.1 |
+| データベース | PostgreSQL 17 |
+| インフラ | AWS（EC2 + RDS + ALB + S3、画像の配信に CloudFront）+ Terraform |
+
+追加のライブラリ（Spring Security、Flyway など）は `docs/tech-stack.md` の「6. 追加ライブラリ」にある。
+
+## サーバーのポート（必ず守る）
+
+開発中（PC）は、次のポートで動かす。TaskManagement（5433 / 8080 / 5173）と同時に動かせるよう、番号をずらしている。
+
+| 役割 | ポート | 書く場所 |
+| --- | --- | --- |
+| DB（PostgreSQL / Docker） | 5434 | `docker-compose.yml`（`5434:5432`） |
+| API（Spring Boot） | 8081 | `backend/src/main/resources/application.yml`（`server.port`） |
+| 画面（Vite + React） | 5174 | `frontend/vite.config.ts`（`server.port` と `strictPort: true`） |
+
+- 親フォルダの `RaiseTech/CLAUDE.md` にあるポート（5433 / 8080 / 5173）と `start-servers` の説明は、TaskManagement 用。RaiseTimeLine では、上のポートを使う
+- ポートは設定ファイルにだけ書く。`--port`、`--server.port`、`SERVER_PORT=` などで変えない
+- ポートが使用中なら、そのポートを使っているプロセスを止めて、決められたポートで起動する。別のポートに逃がさない
+- 起動・再起動は、`npm run dev` や `gradlew bootRun` を直接動かさず、RaiseTimeLine の `start-servers` スキル（`.claude/skills/start-servers/`）を使う
+
+## 開発の進め方（Git）
+
+- GitHub のリポジトリは `mako-19960920/RaiseTimeLine`。`main` は保護していて、直接プッシュできない（管理者も同じ）
+- 作業ごとにイシューを作り、`<イシュー番号>-<内容>` のブランチで作業する
+- プルリクエストの本文に `Closes #イシュー番号` を書く。マージしたブランチは自動で消える
+- **マージは、ユーザーに確認してから行う**
+- コミット・プルリクエストの前に、`quality-check` スキル（`.claude/skills/quality-check/`）で確かめる
+
+## 守ること
+
+- 見つけた問題は、勝手に直さず報告して、ユーザーの指示を待つ
+- AWS に接続しない。`terraform plan`・`apply`・`destroy` と `aws` コマンドは、ユーザーが指示したときだけ使う
+- 秘密のファイル（`.env`、`terraform/*.tfvars`、`terraform/*.tfstate`、`~/.aws/`、`~/.ssh/` の鍵）の中身を読まない・出さない。データベースのパスワードや `JWT_SECRET` などは、コードと Git に書かず、環境変数で渡す
+- TaskManagement など、ほかのプロジェクトのファイルは変更しない
+
+## 説明のしかた
+
+- ユーザーは RaiseTech 受講中の未経験者。日本語で、一つずつ丁寧に説明する
+- 回答・説明・確認の質問・選択肢・計画は日本語で書く。設計書とコードのコメントも日本語で書く
