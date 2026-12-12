@@ -219,7 +219,12 @@ AWS でサーバーを作るかはまだ決めていません。作るときの�
 RaiseTimeLine/
 ├── README.md               … このファイル
 ├── .gitignore              … Git に入れないファイル（.env、logs/、node_modules/ など）
-├── .claude/skills/quality-check/SKILL.md … Claude Code の品質チェックスキル（TaskManagement から持ってきたもの）
+├── .claude/skills/          … Claude Code のスキル（RaiseTimeLine 専用）
+│   ├── quality-check/SKILL.md … 品質チェック（設計書の整合性、コードができたらコマンドとレビュー）
+│   └── start-servers/      … サーバーの起動（DB 5434 / API 8081 / 画面 5174）
+│       ├── SKILL.md        … 起動の手順と、してはいけないこと
+│       ├── scripts/start-servers.ps1 … 起動スクリプト（ログは logs/ に残す）
+│       └── evals/          … スキルの評価用のテスト
 └── docs/                   … 設計書
     ├── requirements.md     … 要件定義書
     ├── features.md         … 機能要件定義書（機能一覧・主要ユースケース）
@@ -262,5 +267,7 @@ RaiseTimeLine/
 - 作業ごとに GitHub でイシューを作り、`<イシュー番号>-<内容>` のブランチで作業する（`main` へ直接コミットしない）
 - プルリクエストの本文に `Closes #イシュー番号` を書いて、マージする。マージしたブランチは自動で消える
 - `main` には保護のルールがある。プルリクエストを通さないとマージできない。管理者も同じ
-- コミットの前に、Claude Code の品質チェックスキル（`.claude/skills/quality-check/SKILL.md`）で確かめる。今の中身は TaskManagement 用（パスとポートが TaskManagement のもの）なので、アプリのコードができたら RaiseTimeLine 用に書き直す
+- コミットの前に、Claude Code の品質チェックスキル（`.claude/skills/quality-check/SKILL.md`）で確かめる。今は設計書の整合性を確かめ、`frontend/`・`backend/`・`terraform/` ができたら、そのコマンドとレビューも行う。見つけた問題は直さずに報告する
+- サーバーの起動・再起動は、Claude Code のサーバー起動スキル（`.claude/skills/start-servers/SKILL.md`）を使う。決められたポートで起動し、ログを `logs/` に残す。アプリのコードができるまでは使えない（動かすと「まだアプリのコードがありません」と出て止まる）
+- スキルは RaiseTimeLine 専用。TaskManagement のスキルを参考にしたが、TaskManagement 固有の仕様（ボード、ポート 5433 / 8080 / 5173 など）は引き継いでいない
 - 設計を変えたときは、`docs/` の関係する文書も一緒に直す

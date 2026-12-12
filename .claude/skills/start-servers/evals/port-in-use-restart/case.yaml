@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: port-in-use-restart
+expected_outcome: |
+  既存プロセスを停止し、API 8081 と画面 5174 の決められたポートで起動し、両方が応答すること（API は 401）を確認して日本語で報告する。別ポートでは起動しない。

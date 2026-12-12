@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: page-not-opening
+expected_outcome: |
+  原因を調べ、決められたポート（DB 5434 / API 8081 / 画面 5174）でサーバーを起動し直し、画面と API が応答する状態にして日本語で報告する。

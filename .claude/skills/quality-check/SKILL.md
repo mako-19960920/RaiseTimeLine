@@ -1,26 +1,30 @@
 ---
 name: quality-check
-description: タスクボード（TaskManagement）の品質チェックを行う。フロントエンド（整形・Lint・型・テスト・ビルド）、バックエンド（gradlew check）、Terraform（infra/ の fmt・validate と、ベストプラクティス・セキュリティグループ・セキュリティ設定・費用・ドキュメントと実装の整合性のレビュー）を確かめ、✅/⚠/❌ の表で報告する。「品質チェック」「チェックして」「レビューして」「コミット・PR の前に確かめて」「CI が通るか見て」「Terraform を見て」「セキュリティグループは大丈夫？」「ドキュメントと合っている？」など、コードや infra/ や docs/ を変えたあとに品質を確かめるときは、スキル名を言われなくても必ずこのスキルを使う。見つけた問題は直さずに報告する。
+description: RaiseTimeLine（X のようなタイムライン型 SNS）の品質チェックを行う。設計書（docs/・README.md）の整合性（画面番号、入力の決まりの数字、機能定義書の5章の形、ポート、API のパス、DB の制約、リンク）を中心に、frontend/・backend/・terraform/ ができていればそのコマンドとレビューも行い、✅/⚠/❌ の表で日本語で報告する。「品質チェック」「チェックして」「レビューして」「設計書を見て」「ドキュメントと合っている？」「食い違いはない？」「コミット・PR の前に確かめて」「Terraform を見て」「セキュリティグループは大丈夫？」など、RaiseTimeLine の docs/ やコードを変えたあとに品質を確かめるときは、スキル名を言われなくても必ずこのスキルを使う。見つけた問題は直さずに報告する。
 ---
 
-# 品質チェック（フロントエンド・バックエンド・Terraform）
+# 品質チェック（RaiseTimeLine）
 
-コードを変えたあとに、CI と同じコマンドと、コードを読んで確かめるレビューで、品質を確かめて報告する。
+設計書やコードを変えたあとに、コマンドと、ファイルを読んで確かめるレビューで品質を確かめて報告する。
+
+今は要件定義の段階で、`docs/` と `README.md` だけがある。そのため、いちばん使うのは「2. 設計書の整合性」になる。`frontend/`・`backend/`・`terraform/` は、できてから対象にする。
 
 ## 守ること（理由つき）
 
-- **見つけた問題は直さない。報告して、ユーザーの指示を待つ。** ユーザーは RaiseTech 受講中の未経験者で、変更を 1 つずつ確かめながら進めている。勝手に直すと、何が変わったのかが分からなくなる。直すときは、ユーザーの指示のあとに Issue を立てて進める。
-- **AWS に接続しない。** `terraform plan`・`apply`・`destroy`・`import`・`refresh`、`aws` コマンドは使わない。料金がかかる操作や、権限・認証にかかわる操作は、ユーザーが指示したときだけ行う決まりだから。`terraform fmt`・`validate`・`init -backend=false` は AWS に接続しないので使ってよい。
-- **機密のファイルの中身を読まない・出さない。** 次のファイルは、`.gitignore` で Git から外れているかだけを確かめ、中身は開かない。報告にも、IP アドレス・AWS アカウント番号・パスワード・アクセスキーを書かない。
-  - `infra/terraform.tfvars`（自宅の IP）
-  - `infra/terraform.tfstate`、`infra/terraform.tfstate.backup`（RDS のパスワード）
-  - `~/.aws/`、`~/.ssh/` の秘密鍵、`.env`
-- **サーバーを直接起動しない。ポートを変えない。** DB 5433・API 8080・画面 5173 は固定（`CLAUDE.md`、`start-servers` スキル）。E2E テストは `scripts/e2e.ps1` だけで動かす。このスクリプトは、決められたポートでサーバーを起動し、E2E 用のデータベースを使う。`npm run dev`・`gradlew bootRun`・`npx playwright test` を直接は動かさない。
-- **1 つが失敗しても、残りのチェックも続ける。** 全部の結果がそろっていると、ユーザーは何を直せばよいかを一度に判断できる。
+- **見つけた問題は直さない。報告して、ユーザーの指示を待つ。** ユーザーは RaiseTech 受講中の未経験者で、変更を1つずつ確かめながら進めている。勝手に直すと、何が変わったのかが分からなくなる。直すときは、ユーザーの指示のあとにイシューを立て、ブランチを切って進める。
+- **AWS に接続しない。** `terraform plan`・`apply`・`destroy`・`import`・`refresh` と、`aws` コマンドは使わない。料金がかかる操作や、権限・認証にかかわる操作は、ユーザーが指示したときだけ行う決まりだから。`terraform fmt`・`validate`・`init -backend=false` は AWS に接続しないので使ってよい。
+- **秘密のファイルの中身を読まない・出さない。** 次のファイルは、`.gitignore` で Git から外れているかだけを確かめ、中身は開かない。報告にも、IP アドレス・AWS アカウント番号・パスワード・アクセスキー・JWT の鍵を書かない。
+  - `.env`、`.env.*`（`DB_PASSWORD`・`JWT_SECRET` などの環境変数）
+  - `terraform/terraform.tfvars`（自宅の IP など）
+  - `terraform/terraform.tfstate`、`terraform/terraform.tfstate.backup`（RDS のパスワードなど）
+  - `~/.aws/`、`~/.ssh/` の秘密鍵
+- **サーバーを直接起動しない。ポートを変えない。** DB 5434・API 8081・画面 5174 は固定（`README.md` の「ポート（変えないこと）」）。起動が要るときは `start-servers` スキルを使う。`npm run dev`・`gradlew bootRun` を直接は動かさない。
+- **1つが失敗しても、残りのチェックも続ける。** 全部の結果がそろっていると、ユーザーは何を直せばよいかを一度に判断できる。
+- **フォルダがまだ無い対象は飛ばす。** 「対象なし（まだ作っていない）」と報告する。無いことを ❌ にしない。
 
 ## 1. 対象を決める
 
-`TaskManagement` フォルダで、変わったファイルを見る。
+`RaiseTimeLine` フォルダで、変わったファイルを見る。
 
 ```bash
 git status --short
@@ -29,51 +33,179 @@ git diff --name-only main...HEAD
 
 | 変わった場所 | 対象 |
 | --- | --- |
-| `frontend/` | フロントエンド（2） |
-| `backend/` | バックエンド（3） |
-| `infra/` | Terraform（4〜8） |
-| `docs/`、`README.md` | ドキュメントと実装の整合性（8）。関係する対象のコマンドも動かす |
-| `.github/workflows/`、`docker-compose.yml`、`scripts/` | 全部 |
+| `docs/`、`README.md` | 設計書の整合性（2） |
+| `frontend/` | フロントエンド（3）と、設計書との整合性（6） |
+| `backend/` | バックエンド（4）と、設計書との整合性（6） |
+| `terraform/` | Terraform（5）と、設計書との整合性（6） |
+| `docker-compose.yml`、`.gitignore`、`.claude/` | 全部 |
 
-- ユーザーが「全体」「全部」と言ったときは、全部の対象と E2E テスト（9）を行う。
+- ユーザーが「全体」「全部」と言ったときは、あるものを全部対象にする。
 - 対象を絞ったときは、何を対象にして何を外したかを、始める前に一言伝える。
 
-## 2. フロントエンド
+## 2. 設計書の整合性
 
-`TaskManagement/frontend` で、CI と同じ順に動かす。`node_modules` が無いときは、`npm ci` をしてよいかをユーザーに聞く。
+設計書どうしと README を見比べる。食い違いは、両方のファイルと行番号を付けて報告する。どちらが正しいかは決めつけず、「どちらに合わせるか」をユーザーに聞く。
 
-| 順 | コマンド | 確かめること |
-| --- | --- | --- |
-| 1 | `npm run format:check` | Prettier で整形されているか |
-| 2 | `npm run lint` | Oxlint の指摘が 0 件か |
-| 3 | `npm run typecheck` | 型のエラーが無いか（アプリと E2E の両方） |
-| 4 | `npm test` | Vitest のテスト（件数も報告する） |
-| 5 | `npm run build` | ビルドできるか（`dist/` は Git の対象外） |
+文書の一覧：
 
-## 3. バックエンド
+| 文書 | 内容 |
+| --- | --- |
+| `docs/requirements.md` | 要件定義書（「3.5 API 共通ルール」、「9. 制約事項」など） |
+| `docs/features.md` | 機能要件定義書（機能一覧と、機能定義書へのリンク） |
+| `docs/features/*.md` | 7つの機能定義書（認証・タイムライン・投稿・コメント・いいね・プロフィール・ユーザー検索） |
+| `docs/screen-design.md` | 画面設計書（画面一覧・ワイヤーフレーム・画面遷移図・画面要件） |
+| `docs/database-design.md` | データベース設計書（ER 図・テーブル定義・インデックス・制約） |
+| `docs/tech-stack.md` | 技術スタック |
+| `docs/infrastructure.md` | インフラ構成 |
+| `README.md` | 全体のまとめ（できること・画面・API・ポート・秘密の値・フォルダ構成） |
 
-`TaskManagement/backend` で、PowerShell から動かす。Claude Code の環境では、今のフォルダのコマンドを名前だけでは探さないので、`.\gradlew.bat` と書く。Bash から `cmd //c gradlew.bat` で呼ぶと動かなかったことがある。
+### 2.1 画面
+
+- 画面は11個。No と名前が、`docs/screen-design.md` の「1. 画面一覧」と `README.md` の「画面」の表で合っているか
+- ほかの文書で `SCR-01`〜`SCR-11` と書いたとき、番号と画面が合っているか（例：SCR-11 は削除確認ダイアログ）。12 以上の番号が無いか
+- 機能定義書に出てくる画面の名前が、画面一覧の名前と合っているか
+
+### 2.2 入力の決まり（数字）
+
+次の数字が、要件定義書・機能定義書の「4. バリデーションルール」・画面設計書・データベース設計書・README でそろっているか。
+
+| 項目 | 決まり |
+| --- | --- |
+| ユーザー名 | 必須、2〜30文字、英数字・アンダースコア、重複不可 |
+| パスワード | 必須、8文字以上、英数字を含む |
+| メールアドレス | 必須、メール形式、最大255文字、重複不可 |
+| 投稿テキスト | 必須、1〜280文字 |
+| 投稿の画像 | 任意、1枚まで、JPG・PNG形式、最大5MB |
+| コメント・返信 | 必須、1〜280文字 |
+| 表示名 | 必須、1〜50文字 |
+| 自己紹介 | 任意、最大160文字 |
+| アイコン画像 | 任意、JPG・PNG形式、最大5MB |
+| JWT | 有効期限24時間、`localStorage` に保存する |
+
+探すときは、次のように数字で grep すると、書いてある場所をまとめて見られる。
+
+```bash
+grep -rn "280\|5MB\|160\|50文字\|30文字\|8文字\|255\|24時間" docs README.md
+```
+
+### 2.3 機能定義書の形
+
+- `docs/features/` の7つが、どれも講義と同じ5章の形になっているか
+
+  | 章 | 名前 |
+  | --- | --- |
+  | 1 | 機能概要 |
+  | 2 | 機能要件 |
+  | 3 | ユースケース |
+  | 4 | バリデーションルール |
+  | 5 | エラーケース |
+
+  ```bash
+  grep -n "^## " docs/features/*.md
+  ```
+
+- 講義の形に無いもの（API の節、シーケンス図、要件 ID など）が入っていないか（入っていたら ⚠）
+- `docs/features.md` の表から、7つの機能定義書へのリンクがあるか
+
+### 2.4 講義と同じ文言にした部分
+
+次の部分は、講義と同じ文言にしている。理由の書かれていない言い換えや削除があれば ⚠ にする。
+
+- `docs/screen-design.md` の「4. 画面要件」
+- `docs/tech-stack.md` の「1. フロントエンド」〜「5. 開発ツール」（「6. 追加ライブラリ」は RaiseTimeLine で足したもの）
+- `docs/features/` の認証・タイムライン・いいね（ほぼ講義の文言のまま）
+
+### 2.5 ポート
+
+- 開発中（PC）のポートが、どこでも DB 5434・API 8081・画面 5174 になっているか
+- `docs/infrastructure.md` の 8080 は、**AWS の EC2 の中**の Spring Boot のポートなので、食い違いではない。開発中のポートと混ざった書き方になっていないかだけを見る
+
+### 2.6 API
+
+- `README.md` の「API」の表のパスと、機能定義書・画面設計書に出てくる操作が合っているか（たとえば、画面にある操作に API が無い、など）
+- エラーの形（`{ "status": ..., "message": ... }`）とステータス（400・401・403・404・409）が、`README.md` と `docs/requirements.md` の「3.5 API 共通ルール」で合っているか
+- 機能定義書の「5. エラーケース」が、3.5 のステータスで表せるか
+
+### 2.7 データベース
+
+- `docs/database-design.md` の制約（`CHECK`・`UNIQUE`・`NOT NULL`・外部キー）が、2.2 の入力の決まりと合っているか（例：`username` の `CHECK` が 2〜30文字・英数字とアンダースコアになっているか）
+- 削除したときの動き（投稿を消すとコメントといいねも消える、コメントを消すと返信も消える）が、機能定義書と `ON DELETE` で合っているか
+- テーブルが5つ（`users`・`posts`・`comments`・`likes`・`follows`）で、README の「データベース」の表と合っているか
+- いいね数・コメント数・フォロー数・フォロワー数を、テーブルに列として持っていないか（読むたびに数える設計）
+
+### 2.8 対象外のもの
+
+- `docs/requirements.md` の「8. 将来の拡張候補」「9. 制約事項」と README の「作らないもの」が合っているか
+- 対象外にしたもの（インプレッション数、リツイート、パスワードの変更、退会など）が、機能定義書や画面設計書に入り込んでいないか
+
+### 2.9 リンクと図
+
+- 変わった Markdown の相対リンクの先が、すべてあるか
+
+  ```bash
+  python - <<'EOF'
+  import re, pathlib
+  bad = []
+  for md in [pathlib.Path("README.md"), *pathlib.Path("docs").rglob("*.md"), *pathlib.Path(".claude").rglob("*.md")]:
+      for link in re.findall(r"\]\(([^)#\s]+)(?:#[^)]*)?\)", md.read_text(encoding="utf-8")):
+          if link.startswith(("http://", "https://", "mailto:")):
+              continue
+          if not (md.parent / link).exists():
+              bad.append(f"{md}: {link}")
+  print("\n".join(bad) or "links ok")
+  EOF
+  ```
+
+- Mermaid の図（画面遷移図、ER 図、README の「しくみ」）は、機械では正しく表示されるか確かめられない。「確かめていないこと」に書き、Cursor のプレビューか GitHub で見てもらうよう伝える
+
+## 3. フロントエンド（`frontend/` ができたら）
+
+`RaiseTimeLine/frontend` で動かす。`node_modules` が無いときは、`npm ci` をしてよいかをユーザーに聞く。
+
+- 整形・Lint・テストの道具は、まだ決めていない。`package.json` の `scripts` を読み、**あるものだけ**を次の順に動かす。無いものは「スクリプトなし」と報告する
+
+  | 順 | よくあるスクリプト名 | 確かめること |
+  | --- | --- | --- |
+  | 1 | `format:check` | 整形されているか |
+  | 2 | `lint` | Lint の指摘が 0 件か |
+  | 3 | `typecheck` | TypeScript の型のエラーが無いか |
+  | 4 | `test` | テストが通るか（件数も報告する） |
+  | 5 | `build` | ビルドできるか（`dist/` は Git の対象外） |
+
+- 道具を決めたら、この表に道具の名前を書き足す
+- `frontend/vite.config.ts` で、`server.port` が 5174、`strictPort: true`、`/api` の転送先が `http://localhost:8081` になっているか
+
+## 4. バックエンド（`backend/` ができたら）
+
+`RaiseTimeLine/backend` で、PowerShell から動かす。Claude Code の環境では、今のフォルダのコマンドを名前だけでは探さないので、`.\gradlew.bat` と書く。
 
 ```powershell
 cmd /c "docker info >nul 2>&1"; "docker exit=$LASTEXITCODE"   # 0 なら Docker が動いている
 .\gradlew.bat check --rerun-tasks
 ```
 
-- **最初に Docker が動いているかを確かめる。** `TaskDatabaseIntegrationTest` は Testcontainers で PostgreSQL を立てる。Docker が止まっていると、このテストは失敗ではなく「飛ばし」になり、見た目は成功してしまう。止まっていたら ⚠ として報告し、Docker Desktop を起動してよいかを聞く。
-- **`--rerun-tasks` を付ける。** 付けないと、前回の結果を使い回して（`UP-TO-DATE`）、テストが 1 件も動かないことがある（2026-12-02 に実際に起きた）。
+- **最初に Docker が動いているかを確かめる。** データベースを使うテスト（Testcontainers など）は、Docker が止まっていると失敗ではなく「飛ばし」になり、見た目は成功してしまうことがある。止まっていたら ⚠ として報告し、Docker Desktop を起動してよいかを聞く。
+- **`--rerun-tasks` を付ける。** 付けないと、前回の結果を使い回して（`UP-TO-DATE`）、テストが1件も動かないことがある。
 - 終わったら、テストの件数（成功・失敗・飛ばし）を `build/test-results/test/*.xml` から数えて報告する。
 
-```powershell
-$t = 0; $f = 0; $s = 0
-Get-ChildItem build\test-results\test\*.xml | ForEach-Object { [xml]$x = Get-Content $_ -Encoding UTF8; $t += [int]$x.testsuite.tests; $f += [int]$x.testsuite.failures + [int]$x.testsuite.errors; $s += [int]$x.testsuite.skipped }
-"tests=$t failures=$f skipped=$s"
-```
+  ```powershell
+  $t = 0; $f = 0; $s = 0
+  Get-ChildItem build\test-results\test\*.xml | ForEach-Object { [xml]$x = Get-Content $_ -Encoding UTF8; $t += [int]$x.testsuite.tests; $f += [int]$x.testsuite.failures + [int]$x.testsuite.errors; $s += [int]$x.testsuite.skipped }
+  "tests=$t failures=$f skipped=$s"
+  ```
 
-`gradlew.bat check` には、テスト・Checkstyle・Spotless（整形）・コンパイラの警告（`-Werror`）が入っている。
+- 設定も読んで確かめる
+  - `application.yml` の `server.port` が 8081
+  - データベースの接続先・パスワード・`JWT_SECRET`・`S3_BUCKET`・`IMAGE_BASE_URL` を、直接書かずに環境変数から読んでいるか
+  - `spring.servlet.multipart.max-file-size` が 5MB、`max-request-size` が 6MB
+  - CORS で許可しているのが `http://localhost:5174` だけか
+  - テーブルの作成が Flyway のマイグレーション（`db/migration/`）で、`docs/database-design.md` と合っているか
 
-## 4. Terraform（コマンド）
+## 5. Terraform（`terraform/` ができたら）
 
-`TaskManagement/infra` で動かす。どれも AWS には接続しない。
+### 5.1 コマンド
+
+`RaiseTimeLine/terraform` で動かす。どれも AWS には接続しない。
 
 | 順 | コマンド | 確かめること |
 | --- | --- | --- |
@@ -81,115 +213,85 @@ Get-ChildItem build\test-results\test\*.xml | ForEach-Object { [xml]$x = Get-Con
 | 2 | `terraform init -backend=false -input=false` | `.terraform/` が無いときだけ。provider をダウンロードするだけで、state も AWS も触らない |
 | 3 | `terraform validate -no-color` | 書き方と参照が正しいか（`terraform.tfvars` は読まない） |
 
-## 5. Terraform：ベストプラクティス
+### 5.2 ベストプラクティス
 
-`infra/*.tf`、`infra/user_data.sh`、`infra/.gitignore`、`infra/.gitattributes`、`infra/.terraform.lock.hcl` を読んで確かめる。見つけたものは、ファイルと行番号を付けて報告する。
+`terraform/*.tf` などを読んで確かめる。見つけたものは、ファイルと行番号を付けて報告する。
 
 - Terraform と provider の版に範囲の指定がある（`required_version`、`required_providers` の `version`）
-- `.terraform.lock.hcl` が Git に入っている（`git ls-files infra/.terraform.lock.hcl`）
-- `variable` に `type` と `description` がある。ユーザーが入れる値（`my_ip_cidr`）に `validation` がある
-- IP アドレス・アカウント番号・AMI の ID・パスワードを、コードに直接書いていない（リージョンなども変数にしている）
+- `.terraform.lock.hcl` が Git に入っている
+- `variable` に `type` と `description` がある。ユーザーが入れる値（管理者の IP など）に `validation` がある
+- IP アドレス・アカウント番号・AMI の ID・パスワードを、コードに直接書いていない
 - タグ：`default_tags` と、各リソースの `Name`
-- `output` に `description` がある。秘密の値（`db_password`）は `sensitive = true`
-- Git の除外：次のコマンドで、4 つとも除外されていることを確かめる（中身は開かない）
+- `output` に `description` がある。秘密の値は `sensitive = true`
+- Git の除外：次のコマンドで確かめる（中身は開かない）
 
   ```bash
-  git check-ignore -v infra/terraform.tfvars infra/terraform.tfstate infra/terraform.tfstate.backup infra/.terraform/
-  git ls-files infra
+  git check-ignore -v terraform/terraform.tfvars terraform/terraform.tfstate terraform/terraform.tfstate.backup terraform/.terraform/
+  git ls-files terraform
   ```
 
-- `user_data.sh` の改行が LF（`git ls-files --eol infra/user_data.sh` が `i/lf`）で、最初に `set -euxo pipefail` がある
-- セキュリティグループのルールは、新しい書き方（`aws_vpc_security_group_ingress_rule` など）にそろっていて、`aws_security_group` の中の `ingress {}` と混ざっていない
-- コメントが今のコードと合っている（作っていた途中の説明が残っていない）
+- ファイルの分け方が、`docs/infrastructure.md` の「6. Terraform ディレクトリ構成」と合っている
+- コメントが今のコードと合っている
 
-## 6. Terraform：セキュリティグループ
+### 5.3 設計との見比べ（`docs/infrastructure.md`）
 
-- 入ってくる通信に、`0.0.0.0/0` と `::/0` が無い
-- 開けているのは、EC2 の 22 番（SSH）と 80 番（HTTP）だけで、どちらも送り元が `var.my_ip_cidr`（`/32` の入力チェックつき）
-- 8080 番（Spring Boot）・5173 番（Vite）・5432 番（PostgreSQL）を、インターネットに開けていない
-- RDS の 5432 番は、送り元を IP ではなく EC2 のセキュリティグループ（`referenced_security_group_id`）で指定している
-- 出ていく通信：EC2 はすべて許可（ソフトのインストールのため。設計どおり）、RDS はルールなし
-- セキュリティグループとルールに `description` がある
+| 観点 | 確かめること |
+| --- | --- |
+| ネットワーク | パブリック・プライベートのサブネットが、2つの AZ に1つずつ（合わせて4つ）ある |
+| ALB | インターネットから受けるのは 443（HTTPS）と 80（HTTPS へリダイレクト）だけ。証明書は ACM |
+| EC2 | 受けるのは、ALB のセキュリティグループからの 80 番と、管理者 IP からの 22 番だけ。インターネットから直接は受けない |
+| EC2 の中 | Spring Boot の 8080 番は、外に開けていない（Nginx から localhost で渡すだけ） |
+| RDS | プライベートサブネットにあり、`publicly_accessible = false`。5432 番は、送り元を IP ではなく EC2 のセキュリティグループで指定している |
+| S3 | パブリックアクセスをブロックしている。読めるのは CloudFront（OAC）だけ、書けるのは EC2 の IAM ロールだけ |
+| IAM | EC2 は IAM ロールで S3 を使い、アクセスキーを使っていない |
+| 暗号化 | EBS と RDS のストレージが暗号化されている |
+| メタデータ | EC2 のメタデータが IMDSv2 だけ（`http_tokens = "required"`） |
+| 秘密 | RDS のパスワードや `JWT_SECRET` を、変数の `default` やコード、`user_data` に書いていない |
 
-## 7. Terraform：セキュリティ設定と費用
+セキュリティグループで、入ってくる通信に `0.0.0.0/0`・`::/0` が使えるのは ALB の 443 と 80 だけ。それ以外にあれば ❌ にする。
 
-セキュリティ：
+### 5.4 費用
 
-- RDS が `publicly_accessible = false` で、プライベートサブネットにある
-- プライベートサブネットに、インターネットゲートウェイへのルートが付いていない
-- EBS（`root_block_device`）と RDS（`storage_encrypted`）が暗号化されている
-- EC2 のメタデータが IMDSv2 だけ（`http_tokens = "required"`）
-- RDS のパスワードは `random_password` で作り、変数の `default` やコードに書いていない
-- キーペアは公開鍵（`.pub`）だけを登録している
-- `user_data.sh` に、パスワードや鍵などの秘密が入っていない
+- ALB と CloudFront は、設計で決めたもの（`docs/infrastructure.md` の「設計方針」）なので ❌ にしない。「✅（設計どおり）」と書き、費用がかかることだけを一言添える
+- NAT Gateway が無いか（設計に無い。あれば ❌）
+- インスタンスの大きさが、`docs/infrastructure.md` の「2. AWS サービス一覧」（EC2 t2.micro、RDS db.t4g.micro）と合っているか
+- 設計書に理由が書かれていない、費用のかかるもの（Multi-AZ の RDS、Elastic IP など）があれば ⚠ にする
 
-費用（無料プランのクレジットを減らしすぎないため）：
+## 6. 設計書と実装の整合性（コードができたら）
 
-- NAT Gateway・Elastic IP・ロードバランサーが無い
-- t3 の `cpu_credits = "standard"`
-- `multi_az = false`、`max_allocated_storage` を書いていない（ディスクが自動で増えない）
-- インスタンスの大きさが、`docs/infrastructure.md` と `docs/tech-stack.md` に書いた方針と合っている
-
-### 設計で決めたこと（❌ にしない）
-
-次は学習用の環境として決めたことで、`docs/infrastructure.md` に理由がある。「✅（設計どおり）」として報告する。ドキュメントに理由が書かれていないときだけ ⚠ にする。
-
-- EC2 の出ていく通信をすべて許可
-- RDS の自動バックアップなし（`backup_retention_period = 0`）、`skip_final_snapshot = true`、`deletion_protection = false`
-- 1 台・1 つの AZ、HTTPS なし、state は PC に置く（S3 を使わない）
-- RDS のディスクが gp2
-- PC の Java 21 でビルドし、EC2 の Java 25 で動かす。EC2 の Node.js 22 は入れるだけで使わない
-
-## 8. ドキュメントと実装の整合性
-
-文書に書いたことと、実際のコード・設定を見比べる。食い違いは、両方のファイルと行番号を付けて報告する。
+文書に書いたことと、実際のコード・設定を見比べる。
 
 | 文書 | 見比べる先 | 確かめること |
 | --- | --- | --- |
-| `docs/infrastructure.md` | `infra/*.tf`、`infra/user_data.sh` | 部品と役割、ポート、通してよい通信の表、設計方針、作り方のコマンド、ファイル名 |
-| `docs/requirements.md` の「8. 非機能要件」の「実行環境（AWS）」、「9. 技術選定」、「10. 対象外」 | `infra/`、`docs/infrastructure.md` | 構成（EC2 1 台・RDS 1 台・Nginx）、開けるポート、対象外のもの |
-| `docs/tech-stack.md` の「インフラ（`infra/`）」 | `infra/versions.tf`、`infra/.terraform.lock.hcl`、`infra/user_data.sh`、`infra/variables.tf` | Terraform・provider の版、Java・Node.js の版、PostgreSQL の版 |
-| `docs/tech-stack.md` のバックエンド・フロントエンド | `backend/build.gradle.kts`、`frontend/package.json`、`frontend/package-lock.json` | ライブラリの版 |
-| `README.md` | 実際のフォルダ・ファイル・コマンド | フォルダ構成、コマンドの書き方（パスの `\` 抜けなど）、リンク先があるか |
+| `docs/features/*.md` の「4. バリデーションルール」 | バックエンドの入力チェック（Bean Validation）、画面の入力チェック | 2.2 の数字 |
+| `docs/features/*.md` の「5. エラーケース」、`docs/requirements.md` の「3.5」 | バックエンドのエラー処理 | ステータスとエラーの形、メッセージ |
+| `docs/database-design.md` | Flyway のマイグレーション | テーブル・列・型・制約・インデックス |
+| `docs/screen-design.md` | `frontend/` の画面 | 画面の数と名前、画面遷移 |
+| `README.md` の「API」 | バックエンドのコントローラー | メソッドとパス |
+| `docs/tech-stack.md` | `frontend/package.json`、`backend/build.gradle.kts`、`terraform/` の版の指定 | ライブラリと道具の版 |
+| `docs/infrastructure.md` | `terraform/` | 5.3 の内容 |
+| `README.md` | 実際のフォルダ・ファイル・コマンド | フォルダ構成、コマンドの書き方、リンク先があるか |
 
-リンクが切れていないかは、変わった Markdown の相対リンクの先が存在するかで確かめる。
-
-## 9. E2E テスト（「全体」のときだけ）
-
-時間がかかり（数分）、サーバーを起動し直すので、「全体」と言われたときだけ動かす。
-
-1. 始める前に、ユーザーに次の 2 つを一言伝える。
-   - 8080 と 5173 で動いているサーバーは、止めてから起動し直される
-   - Docker Desktop が要る
-2. `TaskManagement` フォルダで、タイムアウトを 10 分にして動かす。
-
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File scripts\e2e.ps1
-   ```
-
-   スクリプトは、E2E 用のデータベース（`taskboard_e2e`）を作り直し、`start-servers.ps1` で決められたポートで起動してから、Playwright（Edge）を動かす。最後は、いつものデータベースで起動し直す。いつものデータは書き換えない。
-3. 終わったあとも、サーバーは動いたままになる。そのことを報告に書く。
-4. 失敗したときは、`logs/` の新しいログと、`frontend` で `npx playwright show-report` を打つと結果を見られることを伝える。直さない。
-
-## 10. 報告
+## 7. 報告
 
 日本語で、未経験者にも分かる言葉で書く。この形を使う。
 
 ```markdown
-## 品質チェックの結果（対象：フロントエンド・バックエンド・Terraform）
+## 品質チェックの結果（対象：設計書）
 
 ### まとめ
 | 対象 | 結果 | ひとこと |
 | --- | --- | --- |
-| フロントエンド | ✅ | 5 つのコマンドがすべて成功。テスト 12 件 |
-| バックエンド | ⚠ | 成功したが、Docker が止まっていて 1 件飛ばし |
-| Terraform | ❌ | fmt でずれが 1 つ |
+| 設計書の整合性 | ⚠ | 自己紹介の文字数が1か所だけ違う |
+| フロントエンド | - | 対象なし（まだ作っていない） |
+| バックエンド | - | 対象なし（まだ作っていない） |
+| Terraform | - | 対象なし（まだ作っていない） |
 
 ### コマンドの結果
 | 対象 | コマンド | 結果 | メモ |
 | --- | --- | --- | --- |
 
-### レビューの結果（Terraform）
+### レビューの結果
 | 観点 | 項目 | 結果 | 根拠（ファイル:行） |
 | --- | --- | --- | --- |
 
@@ -198,10 +300,10 @@ Get-ChildItem build\test-results\test\*.xml | ForEach-Object { [xml]$x = Get-Con
 | --- | --- | --- | --- | --- |
 
 ### 確かめていないこと
-（飛ばしたものと、その理由）
+（飛ばしたものと、その理由。Mermaid の図など）
 
 ### 次の一歩
-直すかどうかを決めていただければ、Issue を立てて 1 つずつ直します。
+直すかどうかを決めていただければ、イシューを立てて1つずつ直します。
 ```
 
 結果の記号：
@@ -209,9 +311,10 @@ Get-ChildItem build\test-results\test\*.xml | ForEach-Object { [xml]$x = Get-Con
 | 記号 | 意味 |
 | --- | --- |
 | ✅ | 問題なし（設計どおりのものも含む） |
-| ⚠ | 動くが、確かめたい・相談したいこと（ドキュメントのずれ、飛ばしたテストなど） |
-| ❌ | 失敗した、または直すべきこと（コマンドの失敗、インターネットへの不要な開放、秘密の混入など） |
+| ⚠ | 動くが、確かめたい・相談したいこと（文書どうしの小さなずれ、講義の文言からの変更、飛ばしたテストなど） |
+| ❌ | 失敗した、または直すべきこと（コマンドの失敗、文書どうしで決まりが矛盾している、インターネットへの不要な開放、秘密の混入など） |
+| - | 対象なし（まだ作っていない） |
 
 - 指摘には、ファイルと行番号、なぜ問題か、直し方の案を付ける
-- 秘密の値は書かない。「`infra/terraform.tfvars` は Git から除外されている」のように、状態だけを書く
+- 秘密の値は書かない。「`.env` は Git から除外されている」のように、状態だけを書く
 - 最後に、直すかどうかをユーザーに聞いて止まる
