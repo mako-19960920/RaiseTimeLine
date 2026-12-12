@@ -218,6 +218,7 @@ AWS でサーバーを作るかはまだ決めていません。作るときの�
 ```
 RaiseTimeLine/
 ├── README.md               … このファイル
+├── CLAUDE.md               … Claude Code への指示（ポート、進め方、守ること）
 ├── .gitignore              … Git に入れないファイル（.env、logs/、node_modules/ など）
 ├── .claude/skills/quality-check/SKILL.md … Claude Code の品質チェックスキル（TaskManagement から持ってきたもの）
 └── docs/                   … 設計書
