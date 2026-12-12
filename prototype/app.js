@@ -171,7 +171,8 @@ function validatePassword(value) {
 function validateUsername(value, selfId = null) {
   if (value === '') return 'ユーザー名を入力してください';
   if (!USERNAME_PATTERN.test(value)) return 'ユーザー名は2〜30文字の英数字・アンダースコアで入力してください';
-  if (db.users.some((u) => u.username === value && u.id !== selfId)) return 'このユーザー名は既に使用されています';
+  // 大文字と小文字を区別せずに重複を確かめる（Taro と taro は同じ。データベース設計書 2.6）
+  if (db.users.some((u) => u.username.toLowerCase() === value.toLowerCase() && u.id !== selfId)) return 'このユーザー名は既に使用されています';
   return '';
 }
 
