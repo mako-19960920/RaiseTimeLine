@@ -64,6 +64,13 @@ const db = {
     { userId: 2, postId: 4 },
     { userId: 1, postId: 3 },
   ],
+  // コメント（返信を含む）へのいいね
+  commentLikes: [
+    { userId: 2, commentId: 1 },
+    { userId: 1, commentId: 1 },
+    { userId: 3, commentId: 2 },
+    { userId: 2, commentId: 6 },
+  ],
   follows: [
     { followerId: 1, followingId: 2 },
     { followerId: 2, followingId: 1 },
@@ -147,6 +154,8 @@ const findPost = (id) => db.posts.find((p) => p.id === id);
 const me = () => findUser(state.currentUserId);
 const likeCount = (postId) => db.likes.filter((l) => l.postId === postId).length;
 const isLiked = (postId) => db.likes.some((l) => l.postId === postId && l.userId === state.currentUserId);
+const commentLikeCount = (commentId) => db.commentLikes.filter((l) => l.commentId === commentId).length;
+const isCommentLiked = (commentId) => db.commentLikes.some((l) => l.commentId === commentId && l.userId === state.currentUserId);
 const commentCount = (postId) => db.comments.filter((c) => c.postId === postId).length; // 返信を含む
 const followingIds = (userId) => db.follows.filter((f) => f.followerId === userId).map((f) => f.followingId);
 const followerIds = (userId) => db.follows.filter((f) => f.followingId === userId).map((f) => f.followerId);
@@ -171,7 +180,7 @@ function validatePassword(value) {
 function validateUsername(value, selfId = null) {
   if (value === '') return 'ユーザー名を入力してください';
   if (!USERNAME_PATTERN.test(value)) return 'ユーザー名は2〜30文字の英数字・アンダースコアで入力してください';
-  // 大文字と小文字を区別せずに重複を確かめる（Taro と taro は同じ。データベース設計書 2.6）
+  // 大文字と小文字を区別せずに重複を確かめる（Taro と taro は同じ。データベース設計書 2.7）
   if (db.users.some((u) => u.username.toLowerCase() === value.toLowerCase() && u.id !== selfId)) return 'このユーザー名は既に使用されています';
   return '';
 }
@@ -377,6 +386,15 @@ function toggleLike(postId) {
   refresh();
 }
 
+// コメント（返信を含む）へのいいね。投稿へのいいねと同じく、もう一度押すと取り消す
+function toggleCommentLike(commentId) {
+  if (!db.comments.some((c) => c.id === commentId)) { alert('コメントが見つかりません'); return; }
+  const index = db.commentLikes.findIndex((l) => l.commentId === commentId && l.userId === state.currentUserId);
+  if (index >= 0) db.commentLikes.splice(index, 1);
+  else db.commentLikes.push({ userId: state.currentUserId, commentId }); // 1人1コメント1回まで
+  refresh();
+}
+
 // ===== 投稿の削除 =====
 function confirmDeletePost(postId) {
   const post = findPost(postId);
@@ -388,6 +406,8 @@ function confirmDeletePost(postId) {
     onOk: () => {
       // 投稿を削除すると、その投稿のコメント・いいね・画像も削除される
       db.posts = db.posts.filter((p) => p.id !== postId);
+      const commentIds = new Set(db.comments.filter((c) => c.postId === postId).map((c) => c.id));
+      db.commentLikes = db.commentLikes.filter((l) => !commentIds.has(l.commentId));
       db.comments = db.comments.filter((c) => c.postId !== postId);
       db.likes = db.likes.filter((l) => l.postId !== postId);
       refresh();
@@ -641,7 +661,16 @@ function commentItem(comment, depth) {
     ]),
     text,
     el('div', { className: 'comment-actions' }, [
-      el('button', { type: 'button', className: 'link-btn reply-btn', text: '返信', onClick: () => { state.replyTo = comment.id; refresh(); } }),
+      el('div', { className: 'comment-actions-left' }, [
+        el('button', {
+          type: 'button',
+          className: `action-btn comment-like-btn${isCommentLiked(comment.id) ? ' liked' : ''}`,
+          'aria-pressed': isCommentLiked(comment.id) ? 'true' : 'false',
+          title: isCommentLiked(comment.id) ? 'いいねを取り消す' : 'いいね',
+          onClick: () => toggleCommentLike(comment.id),
+        }, [svgIcon(isCommentLiked(comment.id) ? ICON_HEART : ICON_HEART_OUTLINE), el('span', { text: `いいね ${commentLikeCount(comment.id)}` })]),
+        el('button', { type: 'button', className: 'link-btn reply-btn', text: '返信', onClick: () => { state.replyTo = comment.id; refresh(); } }),
+      ]),
       mine ? el('button', { type: 'button', className: 'link-btn danger-text delete-comment-btn', text: '削除', onClick: () => confirmDeleteComment(comment.id) }) : null,
     ]),
   ]);
@@ -707,7 +736,7 @@ function confirmDeleteComment(commentId) {
     lines: hasReplies ? ['このコメントを削除しますか？', 'このコメントへの返信も削除されます。'] : ['このコメントを削除しますか？'],
     okLabel: '削除する',
     onOk: () => {
-      // コメントを削除すると、そのコメントへの返信（返信への返信も）も削除される
+      // コメントを削除すると、そのコメントへの返信（返信への返信も）と、それらへのいいねも削除される
       const removeIds = new Set([commentId]);
       let added = true;
       while (added) {
@@ -717,6 +746,7 @@ function confirmDeleteComment(commentId) {
         });
       }
       db.comments = db.comments.filter((c) => !removeIds.has(c.id));
+      db.commentLikes = db.commentLikes.filter((l) => !removeIds.has(l.commentId)); // 削除したコメントへのいいねも消す
       refresh();
     },
   });
