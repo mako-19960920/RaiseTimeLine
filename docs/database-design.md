@@ -11,6 +11,8 @@ erDiagram
     users ||--o{ follows : "フォローされる(following)"
     posts ||--o{ comments : "コメントされる"
     posts ||--o{ likes : "いいねされる"
+    users ||--o{ comment_likes : "コメントにいいねする"
+    comments ||--o{ comment_likes : "いいねされる"
     comments |o--o{ comments : "返信される(parent_comment_id)"
 
     users {
@@ -47,6 +49,13 @@ erDiagram
     likes {
         BIGINT id PK
         BIGINT post_id FK
+        BIGINT user_id FK
+        TIMESTAMP created_at
+    }
+
+    comment_likes {
+        BIGINT id PK
+        BIGINT comment_id FK
         BIGINT user_id FK
         TIMESTAMP created_at
     }
@@ -107,7 +116,16 @@ erDiagram
 | user_id | BIGINT | NOT NULL, FK(users.id) | いいねしたユーザーID |
 | created_at | TIMESTAMP | NOT NULL, DEFAULT NOW | 作成日時 |
 
-### 2.5 follows（フォロー）
+### 2.5 comment_likes（コメントへのいいね）
+
+| カラム名 | 型 | 制約 | 説明 |
+| --- | --- | --- | --- |
+| id | BIGINT | PK, AUTO INCREMENT | コメントへのいいねID |
+| comment_id | BIGINT | NOT NULL, FK(comments.id) | 対象コメントID（返信も含む） |
+| user_id | BIGINT | NOT NULL, FK(users.id) | いいねしたユーザーID |
+| created_at | TIMESTAMP | NOT NULL, DEFAULT NOW | 作成日時 |
+
+### 2.6 follows（フォロー）
 
 | カラム名 | 型 | 制約 | 説明 |
 | --- | --- | --- | --- |
@@ -116,14 +134,15 @@ erDiagram
 | following_id | BIGINT | NOT NULL, FK(users.id) | フォローされるユーザーID |
 | created_at | TIMESTAMP | NOT NULL, DEFAULT NOW | 作成日時 |
 
-### 2.6 補足
+### 2.7 補足
 
-- 講義の ER 図との違いは、comments.parent_comment_id だけである。コメントへの返信（返信への返信も、段数の制限なし）を表すために足した。返信も post_id を持つので、「この投稿のコメントと返信をすべて」「コメント数（返信を含む）」を post_id だけで読める。
+- 講義の ER 図との違いは、comments.parent_comment_id と、comment_likes テーブルの2つである。parent_comment_id は、コメントへの返信（返信への返信も、段数の制限なし）を表すために足した。返信も post_id を持つので、「この投稿のコメントと返信をすべて」「コメント数（返信を含む）」を post_id だけで読める。
 - email と username は、大文字と小文字を区別せずにユニークにする（`Taro` と `taro` は同じ）。username はプロフィール編集で変えられる。
 - display_name は、登録したときはユーザー名と同じ値を入れる。プロフィール編集で変えられる。
 - posts の updated_at が created_at より後の投稿には「編集済み」と出す。
 - posts.id は投稿した順に増えるので、タイムラインは id の大きい順に並べ、続きの読み込みにも id を使う。
-- いいね数、コメント数、フォロー数、フォロワー数は、列として持たない。読むたびに `COUNT` で数える。数を別に保存すると、いいねを足したのに数を増やし忘れる、といったずれが起きるためである。
+- comment_likes は、コメント（返信を含む）へのいいねを表す。投稿へのいいね（likes）とテーブルを分けたのは、どちらも対象の ID を NOT NULL にして、ユニーク制約（同じ人が2回いいねできない）を素直に付けるためである。
+- いいね数（投稿・コメント）、コメント数、フォロー数、フォロワー数は、列として持たない。読むたびに `COUNT` で数える。数を別に保存すると、いいねを足したのに数を増やし忘れる、といったずれが起きるためである。
 - 画像そのものは S3 に置き、icon_image_url と image_url には、画像を届ける CloudFront の URL を入れる（[infrastructure.md](infrastructure.md)）。
 - 「A さんが B さんをフォローしている」は、follower_id = A、following_id = B の1行で表す。フォロー一覧は `follower_id = A`、フォロワー一覧は `following_id = A` で探す。
 
@@ -136,6 +155,8 @@ erDiagram
 | comments | idx_comments_parent_comment_id | parent_comment_id | コメント削除時に返信を探す |
 | likes | idx_likes_post_id | post_id | 投稿のいいね数集計 |
 | likes | idx_likes_user_post | user_id, post_id | いいね済み判定 |
+| comment_likes | idx_comment_likes_comment_id | comment_id | コメントのいいね数集計 |
+| comment_likes | idx_comment_likes_user_comment | user_id, comment_id | コメントのいいね済み判定 |
 | follows | idx_follows_follower | follower_id | フォロー中一覧取得 |
 | follows | idx_follows_following | following_id | フォロワー一覧取得 |
 | users | idx_users_username | username | ユーザー検索 |
@@ -150,6 +171,7 @@ erDiagram
 | テーブル | 制約 | 内容 |
 | --- | --- | --- |
 | likes | UNIQUE(user_id, post_id) | 同一ユーザーが同一投稿に複数回いいね不可 |
+| comment_likes | UNIQUE(user_id, comment_id) | 同一ユーザーが同一コメントに複数回いいね不可 |
 | follows | UNIQUE(follower_id, following_id) | 同一ユーザーへの重複フォロー不可 |
 | follows | CHECK(follower_id != following_id) | 自分自身のフォロー不可 |
 | users | CHECK(username ~ '^[A-Za-z0-9_]{2,30}$') | ユーザー名は英数字・アンダースコアで2〜30文字 |
@@ -163,5 +185,7 @@ erDiagram
 | comments | FK(parent_comment_id) ON DELETE CASCADE | コメント削除時に返信も削除 |
 | likes | FK(post_id) ON DELETE CASCADE | 投稿削除時にいいねも削除 |
 | likes | FK(user_id) ON DELETE CASCADE | ユーザー削除時にいいねも削除 |
+| comment_likes | FK(comment_id) ON DELETE CASCADE | コメント削除時にいいねも削除 |
+| comment_likes | FK(user_id) ON DELETE CASCADE | ユーザー削除時にいいねも削除 |
 | follows | FK(follower_id) ON DELETE CASCADE | ユーザー削除時にフォローも削除 |
 | follows | FK(following_id) ON DELETE CASCADE | ユーザー削除時にフォローも削除 |

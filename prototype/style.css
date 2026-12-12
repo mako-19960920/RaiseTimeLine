@@ -567,7 +567,19 @@ button.avatar-link {
 
 .comment-actions {
   display: flex;
+  align-items: center;
   justify-content: space-between;
+}
+
+.comment-actions-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.comment-like-btn {
+  margin-left: -10px; /* ボタンの余白の分だけ左にずらし、本文と頭をそろえる */
+  font-size: 14px;
 }
 
 .reply-form {
