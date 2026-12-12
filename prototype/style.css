@@ -1,5 +1,6 @@
 /* RaiseTimeLine プロトタイプのスタイル
-   本番で Material UI を使うため、白いカードと青いボタンの、MUI に近い見た目にする。
+   講座の計画の「デザイン方針」に合わせる：X/Twitter 風のシンプルなデザイン、白背景と青系のアクセントカラー、最大幅 600px の中央寄せ、共通ヘッダーの固定表示。
+   本番で Material UI を使うため、ボタンなどは MUI に近い見た目にする。
    対象は PC（画面幅 1024px 以上）。 */
 
 :root {
@@ -60,7 +61,7 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  max-width: 720px;
+  max-width: 600px;
   height: 56px;
   margin: 0 auto;
   padding: 0 16px;
@@ -97,7 +98,7 @@ textarea {
 
 /* ===== レイアウト ===== */
 .container {
-  max-width: 720px;
+  max-width: 600px;
   margin: 0 auto;
   padding: 24px 16px 80px;
 }

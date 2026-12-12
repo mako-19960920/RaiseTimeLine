@@ -6,8 +6,7 @@ X との違いは、インプレッション数（閲覧数）を出さないこ
 
 ## 今の状態
 
-- 要件定義の段階で、設計書（`docs/`）と `README.md` と、HTML・CSS・JavaScript だけのプロトタイプ（`prototype/`）がある。アプリのコードはまだ無い
-- `prototype/` は画面と操作の流れを確かめるためのもの。設計書を変えたら、プロトタイプも合わせて直す（本番のコードには使わない）
+- 要件定義の段階で、設計書（`docs/`）と `README.md` だけがある。アプリのコードはまだ無い
 - 実装を始めたら、`frontend/`（画面）、`backend/`（API）、`terraform/`（AWS の構成）、`docker-compose.yml`（PostgreSQL）を足す
 
 ## 設計書
