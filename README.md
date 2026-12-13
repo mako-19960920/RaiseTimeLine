@@ -1,22 +1,86 @@
-# RaiseTimeLine
+# RaiseTimeLine - SNSアプリ
 
-X（旧 Twitter）のような、テキスト中心のタイムライン型 SNS を、学習のために作る Web アプリです。複数の利用者が短い文章（280文字まで）と画像1枚を投稿し、いいねとコメントで反応し合います。投稿ごとに、いいね数とコメント数が分かります。
+X/Twitter風のテキストベースSNS Webアプリケーション。
+プログラミング学習の一環として、フロントエンド・バックエンド・データベースの3層構成で開発。
 
-X との違いは、**インプレッション数（閲覧数）を出さないこと**と、**リツイート（リポスト）を作らないこと**です。
+## 主な機能
 
-> 今は要件定義の段階で、設計書（`docs/`）と、HTML・CSS・JavaScript だけで作ったプロトタイプ（`prototype/`）があります。アプリのコードはまだありません。下の「はじめかた」「API」などは、設計書で決めた**予定**です。
+- ユーザー登録・ログイン（JWT認証）
+- テキスト投稿（280文字制限）・画像添付（AWS S3）
+- 投稿の編集・削除
+- タイムライン表示（全体 / フォロー中のタブ切替）
+- いいね・コメント（数の表示付き）
+- ユーザープロフィール（アイコン・自己紹介）
+- フォロー / フォロワー機能
+- ユーザー検索
+
+### X/Twitterとの差別化
+
+- インプレッション数を表示しない
+- リツイート（リポスト）機能を用意しない
+
+## 技術スタック
+
+| レイヤー | 主要技術 |
+| --- | --- |
+| フロントエンド | React 19 + TypeScript 5.9 + Vite 7 + Material UI 7 |
+| バックエンド | Java 25 + Spring Boot 4.0 + Gradle |
+| データベース | PostgreSQL 17 |
+| インフラ | AWS (EC2 + RDS + ALB + S3) + Terraform |
+
+詳細は [技術スタック](docs/tech-stack.md) を参照。
+
+## プロジェクト構成
+
+```
+RaiseTimeLine/
+├── frontend/          # フロントエンド (React + Vite)
+├── backend/           # バックエンド (Spring Boot)
+├── terraform/         # インフラ構成 (AWS / Terraform)
+├── docs/              # 設計ドキュメント
+│   ├── requirements.md          # 要件定義書
+│   ├── features.md              # 機能一覧・ユースケース
+│   ├── features/                # 機能定義書
+│   │   ├── authentication.md    # 認証機能
+│   │   ├── post.md              # 投稿機能
+│   │   ├── timeline.md          # タイムライン機能
+│   │   ├── comment.md           # コメント機能
+│   │   ├── like.md              # いいね機能
+│   │   ├── profile.md           # プロフィール・フォロー機能
+│   │   └── user-search.md       # ユーザー検索機能
+│   ├── screen-design.md         # 画面設計書
+│   ├── database-design.md       # データベース設計書
+│   ├── tech-stack.md            # 技術スタック
+│   └── infrastructure.md        # インフラ構成
+├── prototype/         # プロトタイプ (HTML / CSS / JavaScript)
+│   ├── index.html               # 全画面の HTML（ブラウザで開くだけで動く）
+│   ├── style.css                # スタイル
+│   └── app.js                   # ダミーデータと、画面遷移・操作
+├── .claude/skills/    # Claude Code のスキル（RaiseTimeLine 専用）
+│   ├── quality-check/SKILL.md   # 品質チェック（設計書の整合性、コードができたらコマンドとレビュー）
+│   └── start-servers/           # サーバーの起動（DB 5434 / API 8081 / 画面 5174）
+│       ├── SKILL.md             # 起動の手順と、してはいけないこと
+│       ├── scripts/start-servers.ps1  # 起動スクリプト（ログは logs/ に残す）
+│       └── evals/               # スキルの評価用のテスト
+├── CLAUDE.md          # Claude Code のワークフロールール（イシュー・ブランチ名・コミット・PR の決まり、ポート、守ること）
+├── .gitignore         # Git に入れないファイル（.env、logs/、node_modules/ など）
+└── README.md          # このファイル
+```
+
+> 今は要件定義の段階で、設計書（`docs/`）と、HTML・CSS・JavaScript だけで作ったプロトタイプ（`prototype/`）があります。`frontend/`・`backend/`・`terraform/` と、PostgreSQL を動かす `docker-compose.yml` は、実装を始めたら足す予定で、今はまだありません。下の「はじめかた」「API」などは、設計書で決めた**予定**です。
 
 ## 目次
 
+このあとに、くわしい内容を書いています。
+
 - [できること](#できること)
 - [プロトタイプ（Mock）](#プロトタイプmock)
-- [技術スタック](#技術スタック)
+- [技術スタックのバージョン](#技術スタックのバージョン)
 - [しくみ](#しくみ)
 - [はじめかた](#はじめかた)
 - [API](#api)
 - [データベース](#データベース)
 - [AWS で動かす](#aws-で動かす)
-- [フォルダ構成](#フォルダ構成)
 - [ドキュメント](#ドキュメント)
 - [開発の進め方](#開発の進め方)
 
@@ -86,7 +150,7 @@ X との違いは、**インプレッション数（閲覧数）を出さない�
 - 通信の失敗（「投稿の読み込みに失敗しました」など）。通信をしないため起きない
 - ほかの人の操作が届くこと（データは開いているブラウザの中にだけある）
 
-## 技術スタック
+## 技術スタックのバージョン
 
 | 層 | 役割 | 技術 | バージョン |
 | --- | --- | --- | --- |
@@ -242,42 +306,6 @@ AWS でサーバーを作るかはまだ決めていません。作るときの�
 | ネットワーク | ALB と RDS のため、サブネットは2つの AZ に1つずつ作る。RDS はプライベートサブネットに置く |
 | 作り方 | Terraform（`terraform/`） |
 | まだ決めていないこと | EC2 の台数、ドメイン |
-
-## フォルダ構成
-
-```
-RaiseTimeLine/
-├── README.md               … このファイル
-├── CLAUDE.md               … Claude Code のワークフロールール（イシュー・ブランチ名・コミット・PR の決まり、ポート、守ること）
-├── .gitignore              … Git に入れないファイル（.env、logs/、node_modules/ など）
-├── .claude/skills/          … Claude Code のスキル（RaiseTimeLine 専用）
-│   ├── quality-check/SKILL.md … 品質チェック（設計書の整合性、コードができたらコマンドとレビュー）
-│   └── start-servers/      … サーバーの起動（DB 5434 / API 8081 / 画面 5174）
-│       ├── SKILL.md        … 起動の手順と、してはいけないこと
-│       ├── scripts/start-servers.ps1 … 起動スクリプト（ログは logs/ に残す）
-│       └── evals/          … スキルの評価用のテスト
-├── prototype/              … HTML・CSS・JavaScript だけのプロトタイプ（Mock）
-│   ├── index.html          … 全画面の HTML（ブラウザで開くだけで動く）
-│   ├── style.css           … スタイル
-│   └── app.js              … ダミーデータと、画面遷移・操作
-└── docs/                   … 設計書
-    ├── requirements.md     … 要件定義書
-    ├── features.md         … 機能要件定義書（機能一覧・主要ユースケース）
-    ├── features/           … 機能ごとの機能定義書
-    │   ├── authentication.md … 認証（登録・ログイン・ログアウト）
-    │   ├── timeline.md     … タイムライン
-    │   ├── post.md         … 投稿（作成・編集・削除・画像）
-    │   ├── comment.md      … コメント・返信
-    │   ├── like.md         … いいね
-    │   ├── profile.md      … プロフィール・フォロー
-    │   └── user-search.md  … ユーザー検索
-    ├── screen-design.md    … 画面設計書
-    ├── database-design.md  … データベース設計書
-    ├── tech-stack.md       … 技術スタック
-    └── infrastructure.md   … インフラ構成
-```
-
-実装を始めたら、`frontend/`（画面）、`backend/`（API）、`terraform/`（AWS の構成）、`docker-compose.yml`（PostgreSQL）を足す予定です。
 
 ## ドキュメント
 
