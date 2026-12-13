@@ -57,7 +57,7 @@ git diff --name-only main...HEAD
 | `docs/database-design.md` | データベース設計書（ER 図・テーブル定義・インデックス・制約） |
 | `docs/tech-stack.md` | 技術スタック |
 | `docs/infrastructure.md` | インフラ構成 |
-| `README.md` | 全体のまとめ（できること・画面・API・ポート・秘密の値・フォルダ構成） |
+| `README.md` | 全体のまとめ（主な機能・技術スタック・プロジェクト構成・できること・画面・API・ポート・秘密の値） |
 
 ### 2.1 画面
 
