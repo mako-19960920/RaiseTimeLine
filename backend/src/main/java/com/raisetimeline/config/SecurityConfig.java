@@ -1,0 +1,96 @@
+package com.raisetimeline.config;
+
+import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.AuthenticationEntryPoint;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import com.raisetimeline.security.JwtAuthenticationFilter;
+import com.raisetimeline.security.JwtProperties;
+import com.raisetimeline.security.JwtTokenProvider;
+
+/**
+ * ログイン（認証）と、API を呼べるか（認可）の設定（Spring Security）。
+ * - ユーザー登録とログインだけは、ログインしなくても呼べる。ほかの API はログインが必要（要件定義書 3.5）
+ * - ログインの状態はサーバーに持たない（STATELESS）。毎回、JWT で確かめる
+ * - CSRF 対策は使わない。Cookie を使わず、JWT を Authorization ヘッダーで送るので、CSRF の攻撃が成り立たないため
+ * - ログインしていない・JWT が正しくない・期限切れのときは 401 を { status, message } の形で返す
+ */
+@Configuration
+@EnableConfigurationProperties(JwtProperties.class)
+public class SecurityConfig {
+
+	/** 401 のときの応答。文言は認証機能定義書「5. エラーケース」の「未ログイン・JWT の有効期限切れ」 */
+	private static final String UNAUTHORIZED_BODY = "{\"status\":401,\"message\":\"ログインしてください\"}";
+
+	@Bean
+	SecurityFilterChain securityFilterChain(HttpSecurity http, JwtTokenProvider jwtTokenProvider) throws Exception {
+		http
+				.csrf(csrf -> csrf.disable())
+				.cors(cors -> {
+				})
+				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+				// ブラウザのログイン画面・Basic 認証は使わない
+				.formLogin(form -> form.disable())
+				.httpBasic(basic -> basic.disable())
+				.authorizeHttpRequests(auth -> auth
+						.requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
+						// Spring がエラーの応答を作るときの内部のパス
+						.requestMatchers("/error").permitAll()
+						.anyRequest().authenticated())
+				.exceptionHandling(ex -> ex.authenticationEntryPoint(unauthorizedEntryPoint()))
+				.addFilterBefore(new JwtAuthenticationFilter(jwtTokenProvider),
+						UsernamePasswordAuthenticationFilter.class);
+		return http.build();
+	}
+
+	private AuthenticationEntryPoint unauthorizedEntryPoint() {
+		return (request, response, authException) -> {
+			response.setStatus(HttpStatus.UNAUTHORIZED.value());
+			response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+			response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+			response.getWriter().write(UNAUTHORIZED_BODY);
+		};
+	}
+
+	/** パスワードのハッシュ化は BCrypt（要件定義書 3.4） */
+	@Bean
+	PasswordEncoder passwordEncoder() {
+		return new BCryptPasswordEncoder();
+	}
+
+	/** API を呼んでよい画面の URL を、このアプリの画面だけにする（要件定義書 3.4） */
+	@Bean
+	CorsConfigurationSource corsConfigurationSource(@Value("${app.cors.allowed-origins}") List<String> allowedOrigins) {
+		CorsConfiguration config = new CorsConfiguration();
+		config.setAllowedOrigins(allowedOrigins);
+		config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+		config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+		source.registerCorsConfiguration("/api/**", config);
+		return source;
+	}
+
+	/** 今の時刻。テストで時刻をずらせるよう、Bean にする */
+	@Bean
+	Clock clock() {
+		return Clock.systemDefaultZone();
+	}
+}

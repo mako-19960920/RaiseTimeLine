@@ -62,12 +62,14 @@ RaiseTimeLine/
 │       ├── SKILL.md             # 起動の手順と、してはいけないこと
 │       ├── scripts/start-servers.ps1  # 起動スクリプト（ログは logs/ に残す）
 │       └── evals/               # スキルの評価用のテスト
+├── docker-compose.yml # 開発用のデータベース (PostgreSQL 17 / Docker、ポート 5434)
+├── .env.example       # .env（秘密の値。Git に入れない）の見本
 ├── CLAUDE.md          # Claude Code のワークフロールール（イシュー・ブランチ名・コミット・PR の決まり、ポート、守ること）
 ├── .gitignore         # Git に入れないファイル（.env、logs/、node_modules/ など）
 └── README.md          # このファイル
 ```
 
-> 今は要件定義の段階で、設計書（`docs/`）と、HTML・CSS・JavaScript だけで作ったプロトタイプ（`prototype/`）があります。`frontend/`・`backend/`・`terraform/` と、PostgreSQL を動かす `docker-compose.yml` は、実装を始めたら足す予定で、今はまだありません。下の「はじめかた」「API」などは、設計書で決めた**予定**です。
+> 今は実装を始めたところで、設計書（`docs/`）、HTML・CSS・JavaScript だけで作ったプロトタイプ（`prototype/`）、バックエンド（`backend/`）、PostgreSQL を動かす `docker-compose.yml` があります。`frontend/`・`terraform/` は、これから足す予定で、今はまだありません。下の「API」などには、まだ作っていない**予定**のものも入っています。
 
 ## 目次
 
@@ -166,7 +168,7 @@ RaiseTimeLine/
 | インフラ | クラウド | AWS（EC2 + RDS + ALB + S3、画像の配信に CloudFront） | - |
 | インフラ | IaC | Terraform | 1.x |
 
-ログイン（Spring Security、JWT）、DB アクセス（Spring Data JPA）、テーブルの作成（Flyway）、画像の保存（AWS SDK for Java v2）、画面の移動（React Router）などのライブラリは、[docs/tech-stack.md](docs/tech-stack.md) の「6. 追加ライブラリ」にまとめています。
+ログイン（Spring Security、jjwt）、DB アクセス（MyBatis）、テーブルの作成（Flyway）、画像の保存（AWS SDK for Java v2）、画面の移動（React Router）などのライブラリは、[docs/tech-stack.md](docs/tech-stack.md) の「6. 追加ライブラリ」にまとめています。
 
 ## しくみ
 
@@ -195,17 +197,60 @@ flowchart LR
 
 ## はじめかた
 
-アプリのコードができたら、ここに手順を書きます。今決まっているのは、次のことです。
+今は、DB（PostgreSQL）と API（Spring Boot）を動かせます。画面（`frontend/`）は、これから作ります。
 
-### 必要なもの（予定）
+### 必要なもの
 
 | ツール | 用途 |
 | --- | --- |
-| [Docker Desktop](https://www.docker.com/products/docker-desktop/) | PostgreSQL を動かす |
-| Java 25（JDK） | バックエンドを動かす（TaskManagement の Java 21 とは別に入れる） |
-| [Node.js](https://nodejs.org/)（npm 付き） | フロントエンドを動かす |
+| [Docker Desktop](https://www.docker.com/products/docker-desktop/) | PostgreSQL を動かす。テストでも、使い捨ての PostgreSQL を立てるのに使う |
+| Java 17 以上（JDK） | Gradle を動かす（TaskManagement の Java 21 のままでよい） |
+| [Node.js](https://nodejs.org/)（npm 付き） | フロントエンドを動かす（画面を作ってから） |
 
-Gradle は `gradlew.bat`（Gradle Wrapper）が自動で用意するので、別に入れる必要はありません。
+- Gradle は `gradlew.bat`（Gradle Wrapper）が自動で用意するので、別に入れる必要はありません
+- アプリが使う Java 25 も、無ければ Gradle が初回だけ自動でダウンロードします（`backend/settings.gradle.kts` の foojay プラグイン）。`JAVA_HOME` は変えなくてよい
+
+### 1. `.env` を作る（初回だけ）
+
+DB のパスワードなどの秘密の値は、`RaiseTimeLine` フォルダの `.env` に書きます。`.env` は Git に入りません。
+
+```powershell
+Copy-Item .env.example .env
+```
+
+作った `.env` をエディタで開き、次の2つを書きます。
+
+| 名前 | 書くもの |
+| --- | --- |
+| `DB_PASSWORD` | 好きな英数字（開発用 DB のパスワード） |
+| `JWT_SECRET` | 32 文字以上のランダムな文字列（JWT の署名の鍵）。次の1行を PowerShell で実行すると出るので、それを貼る |
+
+```powershell
+$b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
+```
+
+- 一度 DB を作ったあとに `DB_PASSWORD` を変えると、前の DB（Docker のボリューム）とは合わなくなり、つながりません。変えるときは相談してください
+- `JWT_SECRET` を変えると、それまでにログインした人は、ログインし直しになります
+- `.env` の中身は、ほかの人や Claude に見せないでください
+
+### 2. 起動する
+
+Claude Code に「起動して」と頼みます（サーバー起動スキル `.claude/skills/start-servers/` が動きます）。`docker compose up -d` や `gradlew bootRun` を直接動かさないでください（ポートの解放とログの記録が行われないため）。
+
+- 起動のログは `logs/` に日時付きで残ります
+- API は起動するときに、Flyway で開発用 DB のテーブルを最新にします（`backend/src/main/resources/db/migration/`）
+- 画面はまだ無いので、今は DB と API だけが起動します。API の動きは、テストか PowerShell の `Invoke-RestMethod` で確かめます
+
+### 3. テストする
+
+```powershell
+cd backend
+.\gradlew.bat check --rerun-tasks
+```
+
+- Docker Desktop が起動している必要があります。テストは、Docker で使い捨ての PostgreSQL 17 を立てて動きます（開発用 DB と `.env` は使いません）
+- Docker が止まっていると、テストは飛ばされずに失敗します（見た目だけ成功するのを防ぐため）
+- 最後に「テストの結果：N 件（成功・失敗・飛ばした）」が出ます
 
 ### ポート（変えないこと）
 

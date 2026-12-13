@@ -1,0 +1,10 @@
+# Gradle が作るもの
+.gradle/
+build/
+
+# IDE の設定
+.idea/
+*.iml
+.vscode/
+bin/
+out/

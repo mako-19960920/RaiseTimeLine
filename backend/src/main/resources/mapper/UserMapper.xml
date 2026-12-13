@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  users テーブルの SQL（UserMapper.java の各メソッドに対応する）。
+  - SELECT * は使わず、必要な列を書く
+  - 値は #{...} で渡す（SQL に直接つながないので、SQL インジェクションを防げる）
+  - メールアドレスとユーザー名は LOWER(...) で比べる（大文字小文字を区別しない。インデックス uq_users_*_lower が使われる）
+-->
+<mapper namespace="com.raisetimeline.mapper.UserMapper">
+
+    <sql id="userColumns">
+        id, email, password_hash, username, display_name, bio, icon_image_url, created_at, updated_at
+    </sql>
+
+    <select id="findByEmail" resultType="com.raisetimeline.entity.User">
+        SELECT <include refid="userColumns"/>
+        FROM users
+        WHERE LOWER(email) = LOWER(#{email})
+    </select>
+
+    <select id="findById" resultType="com.raisetimeline.entity.User">
+        SELECT <include refid="userColumns"/>
+        FROM users
+        WHERE id = #{id}
+    </select>
+
+    <select id="existsByEmail" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM users WHERE LOWER(email) = LOWER(#{email}))
+    </select>
+
+    <select id="existsByUsername" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM users WHERE LOWER(username) = LOWER(#{username}))
+    </select>
+
+    <!-- created_at・updated_at は DB の既定値（NOW()）が入る -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO users (email, password_hash, username, display_name)
+        VALUES (#{email}, #{passwordHash}, #{username}, #{displayName})
+    </insert>
+</mapper>

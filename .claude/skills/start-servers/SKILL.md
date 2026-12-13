@@ -5,7 +5,9 @@ description: RaiseTimeLine（X のようなタイムライン型 SNS）の DB・
 
 # サーバーの起動（RaiseTimeLine・ポート固定）
 
-> **今の状態**：RaiseTimeLine は要件定義の段階で、アプリのコード（`backend/`・`frontend/`・`docker-compose.yml`）はまだ無い。このスキルは、コードができてから使う。今スクリプトを動かすと、「まだアプリのコードがありません」と出て止まる（何も起動せず、ポートにも触らない）。
+> **今の状態**：`backend/` と `docker-compose.yml` はあるが、`frontend/`（画面）はまだ無い。スクリプトは、画面が無いときは DB と API だけを起動する（5174 には触らない）。`backend/` か `docker-compose.yml` が無いときは、「まだアプリのコードがありません」と出て止まる（何も起動せず、ポートにも触らない）。
+>
+> 起動には、RaiseTimeLine フォルダの `.env`（Git の対象外）が要る。無いとき、または `DB_PASSWORD`・`JWT_SECRET` が空のときは、作り方を出して止まる。`.env` はユーザーが作る。Claude は中身を読まない・作らない。
 
 ## なぜポートを固定するのか
 
@@ -40,7 +42,7 @@ description: RaiseTimeLine（X のようなタイムライン型 SNS）の DB・
    | 確かめる先 | 起動しているときの応答 | 理由 |
    | --- | --- | --- |
    | 画面 `http://localhost:5174/` | 200 | |
-   | API `http://localhost:8081/api/auth/me` | **401** | ログインしていないと 401 を返す API なので。401 は「API は動いている」という意味になる |
+   | API `http://localhost:8081/api/auth/me` | **401**（認証 API を作る前は 404） | ログインしていないと 401 を返す API なので。401 は「API は動いている」という意味になる。認証 API ができる前は、このパスが無いので 404 になるが、これも「API は動いている」という意味 |
 
    - **画面が 200、API が 401、DB も Up** で、ユーザーが再起動をはっきり頼んでいないとき：再起動しない。「サーバーは動いている」ことを伝え、次の3つを案内する。
      - `http://localhost:5174` を開く（127.0.0.1 ではなく localhost）
@@ -56,11 +58,12 @@ description: RaiseTimeLine（X のようなタイムライン型 SNS）の DB・
    ```
 
    スクリプトは次の順に動く。
-   - `backend/`・`frontend/`・`docker-compose.yml` があるかを確かめる。無ければ、何もせずに止まる
-   - Docker Desktop が止まっていれば起動し、`docker compose up -d` で DB（5434）を立ち上げる
-   - 8081 と 5174 を使っているプロセスを止め、ポートが空いたことを確かめる
-   - API と画面を、画面を出さずに起動する。出力はログファイルに書く
-   - `http://localhost:8081/api/auth/me` が 401（または 200）を、`http://localhost:5174/` が 200 を返すまで待つ
+   - `backend/`・`docker-compose.yml` があるかを確かめる。無ければ、何もせずに止まる。`frontend/` が無ければ、画面の起動だけを飛ばす
+   - `.env` を読み、中の値を環境変数にする（API はこれを受け継ぐ）。記録に出すのは名前だけで、値は出さない
+   - Docker Desktop が止まっていれば起動し、`docker compose up -d` で DB（5434）を立ち上げ、接続を受け付けるまで待つ
+   - 8081（と、画面があれば 5174）を使っているプロセスを止め、ポートが空いたことを確かめる
+   - API（と画面）を、ウィンドウを出さずに起動する。出力はログファイルに書く。API は起動するときに、Flyway で開発用 DB のテーブルを最新にする
+   - 8081 が HTTP で応答するまで（初回は Java 25 のダウンロードがあるので最大 300 秒）、画面があれば `http://localhost:5174/` が 200 を返すまで待つ
 
 2. 結果をユーザーに伝える。
    - **成功（exit 0）**：「API (8081): OK」「画面 (5174): OK」が出る。ユーザーが画面を見たいなら `Start-Process "http://localhost:5174"` でブラウザを開く。
@@ -88,8 +91,8 @@ description: RaiseTimeLine（X のようなタイムライン型 SNS）の DB・
 
 このスクリプトは、次のように作ることを前提にしている。違う作りにしたときは、スクリプトとこのファイルも直す。
 
-- `docker-compose.yml` は `RaiseTimeLine/` の直下に置き、ポートは `5434:5432`
-- `backend/` に `gradlew.bat` を置き、`.\gradlew.bat bootRun` で 8081 で起動する
+- `docker-compose.yml` は `RaiseTimeLine/` の直下に置き、ポートは `5434:5432`。サービス名は `db`、DB 名・ユーザー名は `raisetimeline`、パスワードは `.env` の `DB_PASSWORD`
+- `backend/` に `gradlew.bat` を置き、`.\gradlew.bat bootRun` で 8081 で起動する。API は `.env` の `DB_PASSWORD`・`JWT_SECRET` を環境変数として受け取る（無いと起動に失敗する）
 - `frontend/` で `npm run dev` を動かすと、5174 で起動する（`strictPort: true`）
 - `GET /api/auth/me` は、ログインしていないと 401 を返す
 
