@@ -30,7 +30,7 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-validation")
 	// テーブルの作成と変更を、番号付きの SQL（src/main/resources/db/migration）で管理する
 	implementation("org.springframework.boot:spring-boot-starter-flyway")
-	// DB アクセス。SQL は src/main/resources/mapper/*.xml に書く
+	// DB アクセス。SQL は Mapper のアノテーション（@Select・@Insert など）に書く
 	implementation("org.mybatis.spring.boot:mybatis-spring-boot-starter:$mybatisVersion")
 	// JWT を作る・確かめる
 	implementation("io.jsonwebtoken:jjwt-api:$jjwtVersion")

@@ -11,9 +11,8 @@ spring:
   flyway:
     enabled: true
 
-# MyBatis。SQL は src/main/resources/mapper/*.xml に書く
+# MyBatis。SQL は Mapper のアノテーション（@Select・@Insert など）に書く
 mybatis:
-  mapper-locations: classpath:mapper/*.xml
   configuration:
     # DB の列名（display_name）と Java の名前（displayName）を自動で対応させる
     map-underscore-to-camel-case: true
