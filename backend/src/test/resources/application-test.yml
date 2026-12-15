@@ -1,0 +1,5 @@
+# テストのときだけ使う設定（@ActiveProfiles("test")）
+app:
+  jwt:
+    # テスト専用の仮の鍵（本物の秘密ではない。本番・開発では .env の JWT_SECRET を使う）
+    secret: test-only-secret-key-not-for-production-0123456789

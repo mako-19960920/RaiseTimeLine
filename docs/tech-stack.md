@@ -48,8 +48,8 @@
 | --- | --- | --- |
 | 画面の移動 | React Router | 実装開始時に決める |
 | 認証 | Spring Security | Spring Boot が決める版 |
-| JWT | Spring Security OAuth2 Resource Server | Spring Boot が決める版 |
-| DB アクセス | Spring Data JPA | Spring Boot が決める版 |
+| JWT | jjwt（io.jsonwebtoken） | 0.12.x |
+| DB アクセス | MyBatis（mybatis-spring-boot-starter）。SQL は Mapper のアノテーション（`@Select`・`@Insert` など）に書く | 4.0.x（Spring Boot 4.0 用） |
 | 入力チェック | Bean Validation（spring-boot-starter-validation） | Spring Boot が決める版 |
 | マイグレーション | Flyway | Spring Boot が決める版 |
 | 画像の保存 | AWS SDK for Java v2（S3） | 実装開始時に決める |

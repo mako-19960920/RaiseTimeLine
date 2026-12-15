@@ -1,0 +1,23 @@
+# 開発用（PC）の PostgreSQL。起動は start-servers スキルで行う
+# パスワードは、このフォルダの .env（Git の対象外）の DB_PASSWORD から読む
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: raisetimeline
+      POSTGRES_USER: raisetimeline
+      # .env に DB_PASSWORD が無いときは、エラーで止まる
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?.env に DB_PASSWORD を書いてください（.env.example を参照）}
+    ports:
+      # TaskManagement（5433）と同時に動かせるよう、PC 側は 5434 にする
+      - "5434:5432"
+    volumes:
+      - raisetimeline-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U raisetimeline -d raisetimeline"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  raisetimeline-db:

@@ -9,6 +9,7 @@ const MAX_TEXT = 280; // 投稿・コメント
 const MAX_DISPLAY_NAME = 50;
 const MAX_BIO = 160;
 const MAX_EMAIL = 255;
+const MAX_PASSWORD_BYTES = 72; // 半角は1文字1バイト、全角は1文字3バイトと数える
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5MB
 const IMAGE_TYPES = ['image/jpeg', 'image/png'];
 const USERNAME_PATTERN = /^[A-Za-z0-9_]{2,30}$/;
@@ -173,6 +174,7 @@ function validateEmail(value) {
 function validatePassword(value) {
   if (value === '') return 'パスワードを入力してください';
   if (value.length < 8) return 'パスワードは8文字以上で入力してください';
+  if (new TextEncoder().encode(value).length > MAX_PASSWORD_BYTES) return 'パスワードは72文字以内で入力してください';
   if (!/[A-Za-z]/.test(value) || !/[0-9]/.test(value)) return 'パスワードは英数字を含めて入力してください';
   return '';
 }

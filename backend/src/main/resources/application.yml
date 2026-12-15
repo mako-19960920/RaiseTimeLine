@@ -1,0 +1,35 @@
+spring:
+  application:
+    name: raise-timeline-backend
+  # DB の接続先。DB_URL・DB_USERNAME が無ければ、: の後ろの値（開発用の docker-compose.yml の DB）を使う
+  # パスワードは既定値を持たない。起動スクリプトが .env の DB_PASSWORD を環境変数にして渡す
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5434/raisetimeline}
+    username: ${DB_USERNAME:raisetimeline}
+    password: ${DB_PASSWORD}
+  # 起動するたびに、src/main/resources/db/migration の V1、V2 … のうち、まだ流していないものを流す
+  flyway:
+    enabled: true
+
+# MyBatis。SQL は Mapper のアノテーション（@Select・@Insert など）に書く
+mybatis:
+  configuration:
+    # DB の列名（display_name）と Java の名前（displayName）を自動で対応させる
+    map-underscore-to-camel-case: true
+    # 同じ SELECT の結果を使い回すのは、1つの SQL の中だけにする（既定の SESSION だと、同じトランザクションの中で
+    # MyBatis 以外の方法で変えたデータが反映されず、古い結果が返ることがあるため）
+    local-cache-scope: statement
+
+app:
+  jwt:
+    # JWT の署名の鍵。既定値を持たない。起動スクリプトが .env の JWT_SECRET を環境変数にして渡す（32文字以上）
+    secret: ${JWT_SECRET}
+    # JWT の有効期限（認証機能定義書 2.2）
+    expiration: 24h
+  cors:
+    # API を呼んでよい画面の URL（開発中の Vite）
+    allowed-origins: http://localhost:5174
+
+server:
+  # TaskManagement（8080）と同時に動かせるよう、8081 にする
+  port: 8081
