@@ -34,8 +34,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 	private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
 	/** 間違いが2つ以上あるときに、どの項目のものを返すか（前にあるものを優先する。画面の入力欄の順） */
-	private static final List<String> FIELD_ORDER = List.of("email", "password", "passwordConfirm", "passwordMatching",
-			"username");
+	private static final List<String> FIELD_ORDER = List.of("email", "passwordWithinLimit", "password",
+			"passwordConfirm", "passwordMatching", "username");
 
 	/** 同じ項目に間違いが2つ以上あるときに、どれを返すか（未入力 → 長さ → 形式 の順） */
 	private static final List<String> CODE_ORDER = List.of("NotBlank", "Size", "Email", "Pattern", "AssertTrue");

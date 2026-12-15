@@ -113,6 +113,24 @@ class AuthApiTest {
 				.andExpect(jsonPath("$.message").value(message));
 	}
 
+	@ParameterizedTest(name = "{0} を {1} 回")
+	@CsvSource({ "a, 71", "あ, 24" })
+	void パスワードが72バイトを超えると400(String character, int count) throws Exception {
+		// 「a1」の2バイトに足して73バイト以上にする。ひらがなは1文字3バイトなので、24文字（72バイト）で超える
+		String tooLong = "a1" + character.repeat(count);
+		register("taro@example.com", tooLong, tooLong, "taro")
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.message").value("パスワードは72文字以内で入力してください"));
+	}
+
+	@Test
+	void パスワードがちょうど72文字なら登録もログインもできる() throws Exception {
+		String longest = "a1" + "x".repeat(70);
+		register("taro@example.com", longest, longest, "taro").andExpect(status().isCreated());
+
+		login("taro@example.com", longest).andExpect(status().isOk());
+	}
+
 	@Test
 	void メールアドレスが登録済みなら大文字小文字が違っても409() throws Exception {
 		register("taro@example.com", PASSWORD, PASSWORD, "taro").andExpect(status().isCreated());
@@ -175,6 +193,17 @@ class AuthApiTest {
 		login("nobody@example.com", PASSWORD)
 				.andExpect(status().isUnauthorized())
 				.andExpect(jsonPath("$.message").value("メールアドレスまたはパスワードが正しくありません"));
+	}
+
+	@Test
+	void ログインで72文字を超えるパスワードでも500にならず401() throws Exception {
+		register("taro@example.com", PASSWORD, PASSWORD, "raise_taro").andExpect(status().isCreated());
+		String tooLong = "a1" + "x".repeat(71);
+
+		login("taro@example.com", tooLong)
+				.andExpect(status().isUnauthorized())
+				.andExpect(jsonPath("$.message").value("メールアドレスまたはパスワードが正しくありません"));
+		login("nobody@example.com", tooLong).andExpect(status().isUnauthorized());
 	}
 
 	@Test

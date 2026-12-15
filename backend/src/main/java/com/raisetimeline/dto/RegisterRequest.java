@@ -1,5 +1,7 @@
 package com.raisetimeline.dto;
 
+import java.nio.charset.StandardCharsets;
+
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -30,6 +32,17 @@ public record RegisterRequest(
 		@NotBlank(message = "ユーザー名を入力してください")
 		@Pattern(regexp = "^[A-Za-z0-9_]{2,30}$", message = "ユーザー名は2〜30文字の英数字・アンダースコアで入力してください")
 		String username) {
+
+	/** BCrypt が受け付けるパスワードの長さ（バイト）。半角の英数字は1文字1バイト、ひらがななどの全角は1文字3バイト */
+	private static final int MAX_PASSWORD_BYTES = 72;
+
+	/**
+	 * パスワードが長すぎないか。BCrypt は72バイトを超えるとエラーになるので、文字数ではなくバイト数で確かめる。
+	 */
+	@AssertTrue(message = "パスワードは72文字以内で入力してください")
+	public boolean isPasswordWithinLimit() {
+		return password == null || password.getBytes(StandardCharsets.UTF_8).length <= MAX_PASSWORD_BYTES;
+	}
 
 	/**
 	 * パスワードとパスワード確認が同じか。
