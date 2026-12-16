@@ -1,4 +1,4 @@
-package com.raisetimeline.mapper;
+package com.raisetimeline.auth.repository;
 
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;

@@ -1,8 +1,8 @@
-package com.raisetimeline.dto;
+package com.raisetimeline.auth.dto;
 
 /**
  * ログインの応答。画面は token をブラウザ（localStorage）に保存し、そのあとの API に
  * 「Authorization: Bearer トークン」を付けて送る。
  */
-public record LoginResponse(String token, Long userId, String username, String displayName) {
+public record AuthResponse(String token, Long userId, String username, String displayName) {
 }

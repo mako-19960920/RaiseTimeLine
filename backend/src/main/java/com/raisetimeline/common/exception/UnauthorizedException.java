@@ -1,4 +1,4 @@
-package com.raisetimeline.service;
+package com.raisetimeline.common.exception;
 
 /**
  * ログインに失敗したとき、ログイン中のユーザーが見つからないとき（401 になる）。

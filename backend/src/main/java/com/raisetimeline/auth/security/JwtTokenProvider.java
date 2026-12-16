@@ -1,4 +1,4 @@
-package com.raisetimeline.security;
+package com.raisetimeline.auth.security;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
