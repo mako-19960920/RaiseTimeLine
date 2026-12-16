@@ -1,5 +1,8 @@
 # テストのときだけ使う設定（@ActiveProfiles("test")）
 app:
+  image:
+    # テストの画像は、開発用の uploads ではなく、build の中に置く（clean で消える）
+    upload-dir: build/test-uploads
   jwt:
     # テスト専用の仮の鍵（本物の秘密ではない。本番・開発では .env の JWT_SECRET を使う）
     secret: test-only-secret-key-not-for-production-0123456789

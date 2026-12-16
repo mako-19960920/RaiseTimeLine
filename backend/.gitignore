@@ -8,3 +8,6 @@ build/
 .vscode/
 bin/
 out/
+
+# 投稿の画像（AWS を使い始めるまで、S3 の代わりに置く場所）
+uploads/

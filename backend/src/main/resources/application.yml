@@ -10,6 +10,11 @@ spring:
   # 起動するたびに、src/main/resources/db/migration の V1、V2 … のうち、まだ流していないものを流す
   flyway:
     enabled: true
+  # 受け取れるファイルの大きさ。画像は5MBまで（投稿機能定義書 4）。リクエスト全体は、文章の分を足して6MBまで
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
 
 # MyBatis。SQL は Mapper のアノテーション（@Select・@Insert など）に書く
 mybatis:
@@ -29,7 +34,14 @@ app:
   cors:
     # API を呼んでよい画面の URL（開発中の Vite）
     allowed-origins: http://localhost:5174
+  image:
+    # 画像を置くフォルダ（backend/uploads。Git の対象外）。AWS を使い始めるまでは、S3 の代わりにここへ置く
+    upload-dir: uploads
 
 server:
   # TaskManagement（8080）と同時に動かせるよう、8081 にする
   port: 8081
+  tomcat:
+    # 大きすぎるファイルが送られてきたとき、この大きさまでは最後まで受け取ってから、エラーの応答を返す
+    # （既定の2MBだと、途中で通信が切れて、「画像は5MB以下にしてください」がブラウザに届かないことがある）
+    max-swallow-size: 20MB

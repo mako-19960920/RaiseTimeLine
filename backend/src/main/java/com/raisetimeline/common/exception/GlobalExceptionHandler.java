@@ -15,6 +15,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /**
@@ -22,6 +23,8 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
  * - 入力の間違い → 400（間違いが2つ以上あっても、1つだけ返す）
  * - メールアドレス・ユーザー名の重複 → 409
  * - ログイン失敗など → 401
+ * - ほかの人の投稿を編集・削除 → 403、対象が無い → 404
+ * - 保存の失敗 → 500
  * ResponseEntityExceptionHandler を元にするので、Spring が出すほかのエラー（405 など）も同じ形になる。
  */
 @RestControllerAdvice
@@ -31,7 +34,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
 	/** 間違いが2つ以上あるときに、どの項目のものを返すか（前にあるものを優先する。画面の入力欄の順） */
 	private static final List<String> FIELD_ORDER = List.of("email", "passwordWithinLimit", "password",
-			"passwordConfirm", "passwordMatching", "username");
+			"passwordConfirm", "passwordMatching", "username", "contentPresent", "contentWithinLimit");
 
 	/** 同じ項目に間違いが2つ以上あるときに、どれを返すか（未入力 → 長さ → 形式 の順） */
 	private static final List<String> CODE_ORDER = List.of("NotBlank", "Size", "Email", "Pattern", "AssertTrue");
@@ -44,6 +47,28 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 	@ExceptionHandler(UnauthorizedException.class)
 	public ResponseEntity<ErrorResponse> unauthorized(UnauthorizedException e) {
 		return error(HttpStatus.UNAUTHORIZED, e.getMessage());
+	}
+
+	@ExceptionHandler(InvalidImageException.class)
+	public ResponseEntity<ErrorResponse> invalidImage(InvalidImageException e) {
+		return error(HttpStatus.BAD_REQUEST, e.getMessage());
+	}
+
+	@ExceptionHandler(ForbiddenException.class)
+	public ResponseEntity<ErrorResponse> forbidden(ForbiddenException e) {
+		return error(HttpStatus.FORBIDDEN, e.getMessage());
+	}
+
+	@ExceptionHandler(ResourceNotFoundException.class)
+	public ResponseEntity<ErrorResponse> notFound(ResourceNotFoundException e) {
+		return error(HttpStatus.NOT_FOUND, e.getMessage());
+	}
+
+	/** 保存の失敗。原因はログにだけ残す */
+	@ExceptionHandler(SaveFailedException.class)
+	public ResponseEntity<ErrorResponse> saveFailed(SaveFailedException e) {
+		log.error("保存に失敗しました", e);
+		return error(HttpStatus.INTERNAL_SERVER_ERROR, e.getMessage());
 	}
 
 	/** 思いがけないエラー。中身（SQL など）は利用者に見せず、ログにだけ残す */
@@ -60,9 +85,18 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 		String message = e.getBindingResult().getFieldErrors().stream()
 				.min(Comparator.comparingInt((FieldError error) -> indexOf(FIELD_ORDER, error.getField()))
 						.thenComparingInt(error -> indexOf(CODE_ORDER, error.getCode())))
-				.map(FieldError::getDefaultMessage)
+				// 画像の欄に文字が送られてきたなど、型が合わないときは、Spring の英語の文ではなく、決まった文にする
+				.map(error -> error.isBindingFailure() ? "入力の形式が正しくありません" : error.getDefaultMessage())
 				.orElse("入力した値を確認してください");
 		return new ResponseEntity<>(new ErrorResponse(HttpStatus.BAD_REQUEST.value(), message), HttpStatus.BAD_REQUEST);
+	}
+
+	/** 送られてきたファイルが大きすぎるとき（上限は application.yml の spring.servlet.multipart） */
+	@Override
+	protected ResponseEntity<Object> handleMaxUploadSizeExceededException(MaxUploadSizeExceededException e,
+			HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+		return new ResponseEntity<>(new ErrorResponse(HttpStatus.BAD_REQUEST.value(), "画像は5MB以下にしてください"),
+				HttpStatus.BAD_REQUEST);
 	}
 
 	/** 本体が JSON として読めないとき（形が壊れている、など） */

@@ -1,0 +1,47 @@
+package com.raisetimeline.post.repository;
+
+import org.apache.ibatis.annotations.Delete;
+import org.apache.ibatis.annotations.Insert;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Options;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
+
+import com.raisetimeline.entity.Post;
+
+/**
+ * posts テーブルの読み書き（MyBatis）。書き方の決まりは UserMapper と同じ（SELECT * を使わない、値は #{...} で渡す）。
+ */
+@Mapper
+public interface PostMapper {
+
+	/** 投稿と、投稿した人の情報を読む SELECT。タイムラインの SQL（TimelineMapper）でも使う */
+	String SELECT_POST_WITH_USER = """
+			SELECT p.id, p.user_id, p.content, p.image_url, p.created_at, p.updated_at,
+			       u.username, u.display_name, u.icon_image_url
+			FROM posts p
+			JOIN users u ON u.id = p.user_id
+			""";
+
+	/** ID で投稿を探す。無ければ null */
+	@Select(SELECT_POST_WITH_USER + "WHERE p.id = #{id}")
+	PostWithUser findById(Long id);
+
+	/** 投稿を追加する。追加したあと、post の id に、DB が付けた番号が入る */
+	@Insert("INSERT INTO posts (user_id, content, image_url) VALUES (#{userId}, #{content}, #{imageUrl})")
+	@Options(useGeneratedKeys = true, keyProperty = "id", keyColumn = "id")
+	void insert(Post post);
+
+	/** 投稿の本文と画像を変える。更新日時も新しくする（「編集済み」の表示に使う）。変えた行の数を返す */
+	@Update("""
+			UPDATE posts
+			SET content = #{content}, image_url = #{imageUrl}, updated_at = NOW()
+			WHERE id = #{id}
+			""")
+	int update(@Param("id") Long id, @Param("content") String content, @Param("imageUrl") String imageUrl);
+
+	/** 投稿を削除する */
+	@Delete("DELETE FROM posts WHERE id = #{id}")
+	void delete(Long id);
+}
