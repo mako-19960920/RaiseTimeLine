@@ -1,0 +1,29 @@
+package com.raisetimeline.timeline.controller;
+
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.raisetimeline.timeline.dto.TimelineResponse;
+import com.raisetimeline.timeline.service.TimelineService;
+
+/**
+ * タイムラインの API。ログインが必要。
+ * - GET /api/timeline/all：全体タイムライン（20件ずつ。続きは ?beforeId=最後の投稿のID）
+ */
+@RestController
+@RequestMapping("/api/timeline")
+public class TimelineController {
+
+	private final TimelineService timelineService;
+
+	public TimelineController(TimelineService timelineService) {
+		this.timelineService = timelineService;
+	}
+
+	@GetMapping("/all")
+	public TimelineResponse all(@RequestParam(required = false) Long beforeId) {
+		return timelineService.all(beforeId);
+	}
+}

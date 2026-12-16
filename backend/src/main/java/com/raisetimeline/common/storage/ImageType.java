@@ -1,0 +1,47 @@
+package com.raisetimeline.common.storage;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.util.Arrays;
+
+import org.springframework.web.multipart.MultipartFile;
+
+import com.raisetimeline.common.exception.InvalidImageException;
+
+/**
+ * 使える画像の形式（JPG・PNG）。
+ * ファイル名の拡張子は変えられるので信じず、ファイルの先頭にある、形式ごとに決まった印（バイト列）で見分ける。
+ */
+public enum ImageType {
+
+	JPEG(".jpg", new byte[] { (byte) 0xFF, (byte) 0xD8, (byte) 0xFF }),
+	PNG(".png", new byte[] { (byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n' });
+
+	private final String extension;
+	private final byte[] signature;
+
+	ImageType(String extension, byte[] signature) {
+		this.extension = extension;
+		this.signature = signature;
+	}
+
+	public String extension() {
+		return extension;
+	}
+
+	/** 画像の形式を見分ける。JPG・PNG でなければ InvalidImageException（400）にする */
+	public static ImageType detect(MultipartFile image) {
+		byte[] head;
+		try (InputStream in = image.getInputStream()) {
+			head = in.readNBytes(PNG.signature.length);
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+		return Arrays.stream(values())
+				.filter(type -> head.length >= type.signature.length
+						&& Arrays.equals(head, 0, type.signature.length, type.signature, 0, type.signature.length))
+				.findFirst()
+				.orElseThrow(() -> new InvalidImageException("JPG・PNG形式の画像を選択してください"));
+	}
+}

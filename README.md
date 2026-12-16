@@ -48,8 +48,11 @@ RaiseTimeLine/
 │   └── src/main/
 │       ├── java/com/raisetimeline/
 │       │   ├── auth/            # 認証（controller・dto・repository・security・service）
+│       │   ├── post/            # 投稿（controller・dto・repository・service）
+│       │   ├── timeline/        # タイムライン（controller・dto・repository・service）
 │       │   ├── common/exception/  # エラーの応答
-│       │   ├── config/          # Spring Security の設定
+│       │   ├── common/storage/  # 画像の保存
+│       │   ├── config/          # Spring Security と、画像を表示するための設定
 │       │   └── entity/          # テーブルの1行を表すクラス
 │       └── resources/           # application.yml と、テーブルの作成（db/migration/）
 ├── terraform/         # インフラ構成 (AWS / Terraform)
@@ -85,7 +88,7 @@ RaiseTimeLine/
 └── README.md          # このファイル
 ```
 
-> 今は実装を始めたところで、設計書（`docs/`）、HTML・CSS・JavaScript だけで作ったプロトタイプ（`prototype/`）、バックエンド（`backend/`）、画面（`frontend/`）、PostgreSQL を動かす `docker-compose.yml` があります。動くのは、ユーザー登録・ログイン・ログアウトまでです（ログインした先は、仮の「Hello World」の画面）。`terraform/` は、これから足す予定で、今はまだありません。下の「API」などには、まだ作っていない**予定**のものも入っています。
+> 今は実装を始めたところで、設計書（`docs/`）、HTML・CSS・JavaScript だけで作ったプロトタイプ（`prototype/`）、バックエンド（`backend/`）、画面（`frontend/`）、PostgreSQL を動かす `docker-compose.yml` があります。画面から使えるのは、ユーザー登録・ログイン・ログアウトまでです（ログインした先は、仮の「Hello World」の画面）。投稿（作成・表示・編集・削除）と全体タイムラインは、バックエンドの API だけができていて、画面はこれから作ります。`terraform/` は、これから足す予定で、今はまだありません。下の「API」などには、まだ作っていない**予定**のものも入っています。
 
 ## 目次
 
@@ -206,8 +209,10 @@ flowchart LR
 
 1. ブラウザは画面（5174）を開く
 2. 画面が `/api/...` を呼ぶと、Vite がそれを API（8081）へ転送する（`frontend/vite.config.ts` の proxy）
-3. API はデータベース（5434）を読み書きして、JSON で返す。画像は S3 に保存する
+3. API はデータベース（5434）を読み書きして、JSON で返す。画像は S3 に保存する（**AWS を使い始めるまでは、PC の `backend/uploads/` に保存する**）
 4. ログインすると API から JWT を受け取り、画面はブラウザ（`localStorage`）に保存する。そのあとの API には、`Authorization: Bearer <JWT>` を付けて送る
+
+画像は `/images/...` の URL で表示します。ブラウザの `<img>` は JWT を送れないので、この URL だけはログインしなくても読めます。そのため、ファイル名は推測できないランダムな名前にしています。
 
 いいね数、コメント数、フォロー数、フォロワー数は、テーブルに保存せず、読むたびに数えます（数のずれを防ぐため）。
 
@@ -309,8 +314,8 @@ TaskManagement（5433 / 8080 / 5173）と同時に動かせるよう、別の番
 | --- | --- |
 | `DB_URL`、`DB_USERNAME`、`DB_PASSWORD` | データベースの接続先とパスワード |
 | `JWT_SECRET` | JWT の署名の鍵 |
-| `S3_BUCKET` | 画像を置く S3 のバケット名 |
-| `IMAGE_BASE_URL` | 画像の URL の頭に付ける CloudFront の URL |
+| `S3_BUCKET` | 画像を置く S3 のバケット名（AWS を使い始めるときに足す。今は使わない） |
+| `IMAGE_BASE_URL` | 画像の URL の頭に付ける CloudFront の URL（同上） |
 
 ## API
 
@@ -321,11 +326,11 @@ TaskManagement（5433 / 8080 / 5173）と同時に動かせるよう、別の番
 | 認証 | POST | `/api/auth/register` | ユーザー登録 |
 | 認証 | POST | `/api/auth/login` | ログイン。JWT を返す |
 | 認証 | GET | `/api/auth/me` | ログイン中の自分の情報 |
-| タイムライン | GET | `/api/timeline/all` | 全体タイムライン |
+| タイムライン | GET | `/api/timeline/all` | 全体タイムライン。新しい順に20件ずつ返す。続きは `?beforeId=最後の投稿のID` を付けて呼ぶ |
 | タイムライン | GET | `/api/timeline/following` | フォロー中タイムライン（自分の投稿も含む） |
-| 投稿 | POST | `/api/posts` | 投稿する（`multipart/form-data`） |
+| 投稿 | POST | `/api/posts` | 投稿する（`multipart/form-data`。`content` と、画像があれば `image`） |
 | 投稿 | GET | `/api/posts/{id}` | 投稿を1件返す |
-| 投稿 | PUT | `/api/posts/{id}` | 自分の投稿を編集する |
+| 投稿 | PUT | `/api/posts/{id}` | 自分の投稿を編集する（`multipart/form-data`。画像を外すときは `removeImage=true`） |
 | 投稿 | DELETE | `/api/posts/{id}` | 自分の投稿を削除する（コメントといいねも消える） |
 | コメント | GET | `/api/posts/{id}/comments` | 投稿のコメントと返信の一覧 |
 | コメント | POST | `/api/posts/{id}/comments` | コメント・返信する（返信のときは `parentCommentId` を送る） |
@@ -357,6 +362,7 @@ TaskManagement（5433 / 8080 / 5173）と同時に動かせるよう、別の番
 | 403 | 本人ではないので操作できない |
 | 404 | 対象が無い |
 | 409 | メールアドレスかユーザー名が、すでに使われている |
+| 500 | サーバーの中での失敗（投稿を保存できなかった、など） |
 
 
 ## データベース

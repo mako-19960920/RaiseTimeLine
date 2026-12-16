@@ -53,4 +53,4 @@
 | DB アクセス | MyBatis（mybatis-spring-boot-starter）。SQL は Mapper のアノテーション（`@Select`・`@Insert` など）に書く | 4.0.x（Spring Boot 4.0 用） |
 | 入力チェック | Bean Validation（spring-boot-starter-validation） | Spring Boot が決める版 |
 | マイグレーション | Flyway | Spring Boot が決める版 |
-| 画像の保存 | AWS SDK for Java v2（S3） | 実装開始時に決める |
+| 画像の保存 | AWS SDK for Java v2（S3）。AWS を使い始めるまでは、PC のフォルダ（`backend/uploads/`）に保存する | AWS を使い始めるときに決める |
