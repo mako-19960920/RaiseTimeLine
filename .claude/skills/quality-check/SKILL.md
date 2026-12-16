@@ -80,12 +80,13 @@ git diff --name-only main...HEAD
 | 表示名 | 必須、1〜50文字 |
 | 自己紹介 | 任意、最大160文字 |
 | アイコン画像 | 任意、JPG・PNG形式、最大5MB |
-| JWT | 有効期限24時間、`localStorage` に保存する |
+| アクセストークン（JWT） | 有効期限15分、`localStorage` に保存する |
+| リフレッシュトークン | 有効期限7日、HttpOnly Cookie に保存する。1回使うと無効になる |
 
 探すときは、次のように数字で grep すると、書いてある場所をまとめて見られる。
 
 ```bash
-grep -rn "280\|5MB\|160\|50文字\|30文字\|8文字\|72文字\|255\|24時間" docs README.md
+grep -rn "280\|5MB\|160\|50文字\|30文字\|8文字\|72文字\|255\|15分\|7日" docs README.md
 ```
 
 ### 2.3 機能定義書の形
@@ -130,7 +131,7 @@ grep -rn "280\|5MB\|160\|50文字\|30文字\|8文字\|72文字\|255\|24時間" d
 
 - `docs/database-design.md` の制約（`CHECK`・`UNIQUE`・`NOT NULL`・外部キー）が、2.2 の入力の決まりと合っているか（例：`username` の `CHECK` が 2〜30文字・英数字とアンダースコアになっているか）
 - 削除したときの動き（投稿を消すとコメントといいねも消える、コメントを消すと返信とコメントへのいいねも消える）が、機能定義書と `ON DELETE` で合っているか
-- テーブルが6つ（`users`・`posts`・`comments`・`likes`・`comment_likes`・`follows`）で、README の「データベース」の表と合っているか
+- テーブルが7つ（`users`・`posts`・`comments`・`likes`・`comment_likes`・`follows`・`refresh_tokens`）で、README の「データベース」の表と合っているか
 - いいね数・コメント数・フォロー数・フォロワー数を、テーブルに列として持っていないか（読むたびに数える設計）
 
 ### 2.8 対象外のもの

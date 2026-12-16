@@ -29,8 +29,13 @@ app:
   jwt:
     # JWT の署名の鍵。既定値を持たない。起動スクリプトが .env の JWT_SECRET を環境変数にして渡す（32文字以上）
     secret: ${JWT_SECRET}
-    # JWT の有効期限（認証機能定義書 2.2）
-    expiration: 24h
+    # アクセストークン（JWT）の有効期限（認証機能定義書 2.2）
+    expiration: 15m
+  refresh-token:
+    # リフレッシュトークンの有効期限（認証機能定義書 2.2）。更新するたびに、そこから7日になる
+    expiration: 7d
+    # Cookie を HTTPS のときだけ送るか。開発中は http なので false、AWS では環境変数で true にする
+    cookie-secure: ${COOKIE_SECURE:false}
   cors:
     # API を呼んでよい画面の URL（開発中の Vite）
     allowed-origins: http://localhost:5174

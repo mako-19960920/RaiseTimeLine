@@ -16,7 +16,7 @@ import com.raisetimeline.common.exception.UnauthorizedException;
 import com.raisetimeline.entity.User;
 
 /**
- * ユーザー登録・ログイン・ログイン中の自分の情報（docs/features/authentication.md）。
+ * ユーザー登録・ログイン・トークンの更新・ログアウト・ログイン中の自分の情報（docs/features/authentication.md）。
  */
 @Service
 public class AuthService {
@@ -29,6 +29,7 @@ public class AuthService {
 	private final UserMapper userMapper;
 	private final PasswordEncoder passwordEncoder;
 	private final JwtTokenProvider jwtTokenProvider;
+	private final RefreshTokenService refreshTokenService;
 
 	/**
 	 * 登録されていないメールアドレスでログインされたときに、照合に使うダミーのハッシュ。
@@ -36,10 +37,12 @@ public class AuthService {
 	 */
 	private final String dummyPasswordHash;
 
-	public AuthService(UserMapper userMapper, PasswordEncoder passwordEncoder, JwtTokenProvider jwtTokenProvider) {
+	public AuthService(UserMapper userMapper, PasswordEncoder passwordEncoder, JwtTokenProvider jwtTokenProvider,
+			RefreshTokenService refreshTokenService) {
 		this.userMapper = userMapper;
 		this.passwordEncoder = passwordEncoder;
 		this.jwtTokenProvider = jwtTokenProvider;
+		this.refreshTokenService = refreshTokenService;
 		this.dummyPasswordHash = passwordEncoder.encode("dummy-password-for-timing-1");
 	}
 
@@ -71,10 +74,11 @@ public class AuthService {
 	}
 
 	/**
-	 * ログインする。メールアドレスとパスワードが合えば、JWT を返す。
+	 * ログインする。メールアドレスとパスワードが合えば、アクセストークン（JWT）とリフレッシュトークンを返す。
 	 * メールアドレスが無いときも、パスワードが違うときも、同じ文言にする（どちらが違うかを教えない）。
 	 */
-	public AuthResponse login(LoginRequest request) {
+	@Transactional
+	public LoginResult login(LoginRequest request) {
 		User user = userMapper.findByEmail(request.email());
 		if (user == null) {
 			passwordEncoder.matches(request.password(), dummyPasswordHash);
@@ -83,8 +87,27 @@ public class AuthService {
 		if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
 			throw new UnauthorizedException(LOGIN_FAILED);
 		}
-		String token = jwtTokenProvider.createToken(user);
-		return new AuthResponse(token, user.getId(), user.getUsername(), user.getDisplayName());
+		return issueTokens(user);
+	}
+
+	/**
+	 * トークンを更新する。リフレッシュトークンは使い捨てなので、両方とも新しいものを返す。
+	 * 無い・使用済み・期限切れのときは 401 にする（画面はログイン画面へ移る）。
+	 */
+	@Transactional
+	public LoginResult refresh(String refreshToken) {
+		return refreshTokenService.consume(refreshToken)
+				.map(userMapper::findById)
+				.map(this::issueTokens)
+				.orElseThrow(() -> new UnauthorizedException(LOGIN_REQUIRED));
+	}
+
+	/**
+	 * ログアウトする。リフレッシュトークンを使えなくする（もう使えないトークンでも、エラーにはしない）。
+	 * アクセストークンはサーバーに保存していないので取り消せないが、15分で切れる。
+	 */
+	public void logout(String refreshToken) {
+		refreshTokenService.consume(refreshToken);
 	}
 
 	/** ログイン中の自分の情報。JWT は正しいが、ユーザーがもういないときは 401 にする */
@@ -94,5 +117,11 @@ public class AuthService {
 			throw new UnauthorizedException(LOGIN_REQUIRED);
 		}
 		return UserResponse.from(user);
+	}
+
+	private LoginResult issueTokens(User user) {
+		AuthResponse response = new AuthResponse(jwtTokenProvider.createToken(user), user.getId(), user.getUsername(),
+				user.getDisplayName());
+		return new LoginResult(response, refreshTokenService.issue(user.getId()));
 	}
 }

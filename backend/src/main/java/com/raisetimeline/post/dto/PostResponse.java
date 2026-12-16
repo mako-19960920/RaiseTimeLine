@@ -20,7 +20,7 @@ public record PostResponse(Long id, String content, String imageUrl, LocalDateTi
 
 	public static PostResponse from(PostWithUser post) {
 		return new PostResponse(post.getId(), post.getContent(), post.getImageUrl(), post.getCreatedAt(),
-				// 更新日時が作成日時より後なら、編集した投稿（docs/database-design.md 2.7）
+				// 更新日時が作成日時より後なら、編集した投稿（docs/database-design.md 2.8）
 				post.getUpdatedAt().isAfter(post.getCreatedAt()),
 				new Author(post.getUserId(), post.getUsername(), post.getDisplayName(), post.getIconImageUrl()));
 	}

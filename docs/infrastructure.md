@@ -108,6 +108,7 @@ HTTPS で公開するには、独自ドメインと ACM の証明書が要る。
 
 - `raisetimeline.service`：Spring Boot アプリケーション
 - データベースの接続先とパスワード（`DB_URL`、`DB_USERNAME`、`DB_PASSWORD`）、JWT の署名の鍵（`JWT_SECRET`）、S3 のバケット名（`S3_BUCKET`）、画像の URL の頭に付ける CloudFront の URL（`IMAGE_BASE_URL`）は、環境変数として渡す。コードと Git には書かない
+- `COOKIE_SECURE` を `true` にする（リフレッシュトークンの Cookie を、HTTPS のときだけ送るようにする）
 
 ## 5. セキュリティ
 
