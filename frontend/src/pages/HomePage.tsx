@@ -10,9 +10,9 @@ export default function HomePage() {
   return (
     <Card sx={{ p: 4, textAlign: 'center' }}>
       <Typography component="h1" variant="h4" gutterBottom>
-        Hello World
+        ログイン成功
       </Typography>
-      <Typography>@{user?.username} さん、ログインしています。</Typography>
+      <Typography>@{user?.username} さん、ようこそ。</Typography>
     </Card>
   );
 }

@@ -18,11 +18,11 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 
 /**
- * JWT（ログインの証明書）を作る・確かめる（jjwt）。
+ * アクセストークン（JWT。ログインの証明書）を作る・確かめる（jjwt）。
  * - 署名は HMAC-SHA256（HS256）。鍵は環境変数 JWT_SECRET
  * - subject（sub）にユーザー ID、email にメールアドレスを入れる
- * - 有効期限は 24 時間（application.yml の app.jwt.expiration）
- * 時計（Clock）は外から渡すので、テストで「25 時間前に作った JWT」を作って期限切れを確かめられる。
+ * - 有効期限は 15 分（application.yml の app.jwt.expiration）。切れたら、リフレッシュトークンで新しくする
+ * 時計（Clock）は外から渡すので、テストで「16 分前に作った JWT」を作って期限切れを確かめられる。
  */
 @Component
 public class JwtTokenProvider {

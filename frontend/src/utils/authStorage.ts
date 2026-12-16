@@ -1,5 +1,5 @@
 /**
- * ログインの状態を、ブラウザの localStorage に保存する（要件定義書 3.4）。
+ * ログインの状態（アクセストークンとユーザーの情報）を、ブラウザの localStorage に保存する（要件定義書 3.4）。
  * 画面を再読み込みしても、ログインしたままにするため。
  */
 const TOKEN_KEY = 'raisetimeline.token';
@@ -16,7 +16,7 @@ export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
 }
 
-/** 保存してあるユーザーを返す。JWT が無い、または読めないときは null（ログインしていない） */
+/** 保存してあるユーザーを返す。アクセストークンが無い、または読めないときは null（ログインしていない） */
 export function loadUser(): AuthUser | null {
   const saved = localStorage.getItem(USER_KEY);
   if (!getToken() || !saved) return null;

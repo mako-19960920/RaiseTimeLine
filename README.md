@@ -5,7 +5,7 @@ X/Twitter風のテキストベースSNS Webアプリケーション。
 
 ## 主な機能
 
-- ユーザー登録・ログイン（JWT認証）
+- ユーザー登録・ログイン（JWT認証。アクセストークン＋リフレッシュトークン）
 - テキスト投稿（280文字制限）・画像添付（AWS S3）
 - 投稿の編集・削除
 - タイムライン表示（全体 / フォロー中のタブ切替）
@@ -43,7 +43,7 @@ RaiseTimeLine/
 │       ├── components/          # ヘッダーなど、画面で共通の部品
 │       ├── contexts/            # ログインの状態
 │       ├── api/                 # API の呼び出し
-│       └── utils/               # 入力チェック、localStorage への保存
+│       └── utils/               # 入力チェック、localStorage への保存、トークンの更新の順番待ち
 ├── backend/           # バックエンド (Spring Boot)
 │   └── src/main/
 │       ├── java/com/raisetimeline/
@@ -88,7 +88,7 @@ RaiseTimeLine/
 └── README.md          # このファイル
 ```
 
-> 今は実装を始めたところで、設計書（`docs/`）、HTML・CSS・JavaScript だけで作ったプロトタイプ（`prototype/`）、バックエンド（`backend/`）、画面（`frontend/`）、PostgreSQL を動かす `docker-compose.yml` があります。画面から使えるのは、ユーザー登録・ログイン・ログアウトまでです（ログインした先は、仮の「Hello World」の画面）。投稿（作成・表示・編集・削除）と全体タイムラインは、バックエンドの API だけができていて、画面はこれから作ります。`terraform/` は、これから足す予定で、今はまだありません。下の「API」などには、まだ作っていない**予定**のものも入っています。
+> 今は実装を始めたところで、設計書（`docs/`）、HTML・CSS・JavaScript だけで作ったプロトタイプ（`prototype/`）、バックエンド（`backend/`）、画面（`frontend/`）、PostgreSQL を動かす `docker-compose.yml` があります。画面から使えるのは、ユーザー登録・ログイン・ログアウトまでです（ログインした先は、「ログイン成功」と出るだけの仮の画面）。投稿（作成・表示・編集・削除）と全体タイムラインは、バックエンドの API だけができていて、画面はこれから作ります。`terraform/` は、これから足す予定で、今はまだありません。下の「API」などには、まだ作っていない**予定**のものも入っています。
 
 ## 目次
 
@@ -111,7 +111,7 @@ RaiseTimeLine/
 
 | 機能 | 内容 | 機能定義書 |
 | --- | --- | --- |
-| ユーザー登録・ログイン | メールアドレス・パスワード・ユーザー名で登録し、メールアドレスとパスワードでログインする。ログイン状態は JWT（有効期限24時間）で管理する | [authentication.md](docs/features/authentication.md) |
+| ユーザー登録・ログイン | メールアドレス・パスワード・ユーザー名で登録し、メールアドレスとパスワードでログインする。ログイン状態は、アクセストークン（JWT、有効期限15分）とリフレッシュトークン（有効期限7日）で管理する | [authentication.md](docs/features/authentication.md) |
 | タイムライン | 「全体」と「フォロー中」の2種類をタブで切り替える。新しい順に並べ、段階的に読み込む | [timeline.md](docs/features/timeline.md) |
 | 投稿 | 本文（1〜280文字、必須）と画像1枚（JPG・PNG、5MB まで、付けなくてもよい）を投稿する。自分の投稿は、タイムラインから編集・削除できる | [post.md](docs/features/post.md) |
 | コメント | 投稿にコメントする。コメントへの返信もでき、返信への返信もできる（段数の制限なし）。コメント数は返信を含めて数える | [comment.md](docs/features/comment.md) |
@@ -210,7 +210,10 @@ flowchart LR
 1. ブラウザは画面（5174）を開く
 2. 画面が `/api/...` を呼ぶと、Vite がそれを API（8081）へ転送する（`frontend/vite.config.ts` の proxy）
 3. API はデータベース（5434）を読み書きして、JSON で返す。画像は S3 に保存する（**AWS を使い始めるまでは、PC の `backend/uploads/` に保存する**）
-4. ログインすると API から JWT を受け取り、画面はブラウザ（`localStorage`）に保存する。そのあとの API には、`Authorization: Bearer <JWT>` を付けて送る
+4. ログインすると、API から2つのトークンを受け取る
+   - **アクセストークン**（JWT、15分）：画面がブラウザの `localStorage` に保存し、そのあとの API に `Authorization: Bearer <アクセストークン>` を付けて送る
+   - **リフレッシュトークン**（7日）：ブラウザが HttpOnly Cookie に保存する。画面のプログラムからは読めない
+5. アクセストークンが切れて API が 401 を返すと、画面は `/api/auth/refresh` を呼んで両方のトークンを新しくし、元の API を呼び直す。利用者はログインしたままになる。リフレッシュトークンも切れていれば、ログイン画面へ移る
 
 画像は `/images/...` の URL で表示します。ブラウザの `<img>` は JWT を送れないので、この URL だけはログインしなくても読めます。そのため、ファイル名は推測できないランダムな名前にしています。
 
@@ -251,7 +254,7 @@ $b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create
 ```
 
 - 一度 DB を作ったあとに `DB_PASSWORD` を変えると、前の DB（Docker のボリューム）とは合わなくなり、つながりません。変えるときは相談してください
-- `JWT_SECRET` を変えると、それまでにログインした人は、ログインし直しになります
+- `JWT_SECRET` を変えると、それまでのアクセストークンは使えなくなります（ログイン中の人は、リフレッシュトークンで自動的に新しくなるので、ログインし直さなくてよい）
 - `.env` の中身は、ほかの人や Claude に見せないでください
 
 ### 2. 画面の部品を入れる（初回だけ）
@@ -314,17 +317,20 @@ TaskManagement（5433 / 8080 / 5173）と同時に動かせるよう、別の番
 | --- | --- |
 | `DB_URL`、`DB_USERNAME`、`DB_PASSWORD` | データベースの接続先とパスワード |
 | `JWT_SECRET` | JWT の署名の鍵 |
+| `COOKIE_SECURE` | リフレッシュトークンの Cookie を、HTTPS のときだけ送るか。AWS では `true`。書かなければ `false`（開発中はこのままでよい） |
 | `S3_BUCKET` | 画像を置く S3 のバケット名（AWS を使い始めるときに足す。今は使わない） |
 | `IMAGE_BASE_URL` | 画像の URL の頭に付ける CloudFront の URL（同上） |
 
 ## API
 
-すべて `/api` の下に置き、JSON でやり取りします（画像を送るときは `multipart/form-data`）。ユーザー登録とログイン以外は、`Authorization: Bearer <JWT>` のヘッダーが必要です。共通の決まりは [docs/requirements.md](docs/requirements.md) の「3.5 API 共通ルール」にあります。
+すべて `/api` の下に置き、JSON でやり取りします（画像を送るときは `multipart/form-data`）。ユーザー登録・ログイン・トークンの更新・ログアウト以外は、`Authorization: Bearer <アクセストークン>` のヘッダーが必要です。共通の決まりは [docs/requirements.md](docs/requirements.md) の「3.5 API 共通ルール」にあります。
 
 | 機能 | メソッド | パス | 内容 |
 | --- | --- | --- | --- |
 | 認証 | POST | `/api/auth/register` | ユーザー登録 |
-| 認証 | POST | `/api/auth/login` | ログイン。JWT を返す |
+| 認証 | POST | `/api/auth/login` | ログイン。アクセストークンを JSON で、リフレッシュトークンを Cookie で返す |
+| 認証 | POST | `/api/auth/refresh` | トークンの更新。Cookie のリフレッシュトークンを使い、両方を新しくする |
+| 認証 | POST | `/api/auth/logout` | ログアウト。リフレッシュトークンを無効にし、Cookie を消す |
 | 認証 | GET | `/api/auth/me` | ログイン中の自分の情報 |
 | タイムライン | GET | `/api/timeline/all` | 全体タイムライン。新しい順に20件ずつ返す。続きは `?beforeId=最後の投稿のID` を付けて呼ぶ |
 | タイムライン | GET | `/api/timeline/following` | フォロー中タイムライン（自分の投稿も含む） |
@@ -358,7 +364,7 @@ TaskManagement（5433 / 8080 / 5173）と同時に動かせるよう、別の番
 | ステータス | 意味 |
 | --- | --- |
 | 400 | 入力の値が不正 |
-| 401 | 未ログイン、JWT の有効期限切れ、ログイン失敗 |
+| 401 | 未ログイン、トークンの有効期限切れ、ログイン失敗 |
 | 403 | 本人ではないので操作できない |
 | 404 | 対象が無い |
 | 409 | メールアドレスかユーザー名が、すでに使われている |
@@ -367,7 +373,7 @@ TaskManagement（5433 / 8080 / 5173）と同時に動かせるよう、別の番
 
 ## データベース
 
-PostgreSQL に6つのテーブルを作ります。テーブルの作成と変更は Flyway で行います。
+PostgreSQL に7つのテーブルを作ります。テーブルの作成と変更は Flyway で行います。
 
 | テーブル | 内容 |
 | --- | --- |
@@ -377,6 +383,7 @@ PostgreSQL に6つのテーブルを作ります。テーブルの作成と変�
 | `likes` | 投稿へのいいね（同じ人が同じ投稿に2回いいねできないよう、ユニーク制約を付ける） |
 | `comment_likes` | コメント（返信を含む）へのいいね（同じ人が同じコメントに2回いいねできないよう、ユニーク制約を付ける） |
 | `follows` | フォロー（同じ人を2回フォローできない、自分自身はフォローできない） |
+| `refresh_tokens` | リフレッシュトークン（トークンそのものではなく、ハッシュと有効期限） |
 
 ER 図・テーブル定義・インデックス・制約は [docs/database-design.md](docs/database-design.md) にあります。
 

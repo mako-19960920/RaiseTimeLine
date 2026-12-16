@@ -12,6 +12,7 @@ erDiagram
     posts ||--o{ comments : "コメントされる"
     posts ||--o{ likes : "いいねされる"
     users ||--o{ comment_likes : "コメントにいいねする"
+    users ||--o{ refresh_tokens : "ログインする"
     comments ||--o{ comment_likes : "いいねされる"
     comments |o--o{ comments : "返信される(parent_comment_id)"
 
@@ -64,6 +65,14 @@ erDiagram
         BIGINT id PK
         BIGINT follower_id FK
         BIGINT following_id FK
+        TIMESTAMP created_at
+    }
+
+    refresh_tokens {
+        BIGINT id PK
+        BIGINT user_id FK
+        VARCHAR token_hash UK
+        TIMESTAMP expires_at
         TIMESTAMP created_at
     }
 ```
@@ -134,9 +143,20 @@ erDiagram
 | following_id | BIGINT | NOT NULL, FK(users.id) | フォローされるユーザーID |
 | created_at | TIMESTAMP | NOT NULL, DEFAULT NOW | 作成日時 |
 
-### 2.7 補足
+### 2.7 refresh_tokens（リフレッシュトークン）
 
-- 講義の ER 図との違いは、comments.parent_comment_id と、comment_likes テーブルの2つである。parent_comment_id は、コメントへの返信（返信への返信も、段数の制限なし）を表すために足した。返信も post_id を持つので、「この投稿のコメントと返信をすべて」「コメント数（返信を含む）」を post_id だけで読める。
+| カラム名 | 型 | 制約 | 説明 |
+| --- | --- | --- | --- |
+| id | BIGINT | PK, AUTO INCREMENT | リフレッシュトークンID |
+| user_id | BIGINT | NOT NULL, FK(users.id) | ログインしたユーザーID |
+| token_hash | VARCHAR(64) | NOT NULL, UNIQUE | トークンのハッシュ（SHA-256） |
+| expires_at | TIMESTAMP | NOT NULL | 有効期限（発行から7日後） |
+| created_at | TIMESTAMP | NOT NULL, DEFAULT NOW | 作成日時 |
+
+### 2.8 補足
+
+- 講義の ER 図との違いは、comments.parent_comment_id、comment_likes テーブル、refresh_tokens テーブルの3つである。parent_comment_id は、コメントへの返信（返信への返信も、段数の制限なし）を表すために足した。返信も post_id を持つので、「この投稿のコメントと返信をすべて」「コメント数（返信を含む）」を post_id だけで読める。
+- refresh_tokens には、トークンそのものではなくハッシュだけを入れる（DB の中身がもれても、ログインに使えないように）。1回使うか、ログアウトすると行を消す。1人が複数のブラウザでログインすると、その数だけ行ができる。期限の切れた行は、その人が次にログインするかトークンを更新したときに消す。
 - email と username は、大文字と小文字を区別せずにユニークにする（`Taro` と `taro` は同じ）。username はプロフィール編集で変えられる。
 - display_name は、登録したときはユーザー名と同じ値を入れる。プロフィール編集で変えられる。
 - posts の updated_at が created_at より後の投稿には「編集済み」と出す。
@@ -159,6 +179,7 @@ erDiagram
 | comment_likes | idx_comment_likes_user_comment | user_id, comment_id | コメントのいいね済み判定 |
 | follows | idx_follows_follower | follower_id | フォロー中一覧取得 |
 | follows | idx_follows_following | following_id | フォロワー一覧取得 |
+| refresh_tokens | idx_refresh_tokens_user_id | user_id | 期限の切れたトークンの削除 |
 | users | idx_users_username | username | ユーザー検索 |
 | users | uq_users_email_lower | LOWER(email) | メールアドレスの重複防止（大文字小文字を区別しない） |
 | users | uq_users_username_lower | LOWER(username) | ユーザー名の重複防止（大文字小文字を区別しない） |
@@ -174,6 +195,7 @@ erDiagram
 | comment_likes | UNIQUE(user_id, comment_id) | 同一ユーザーが同一コメントに複数回いいね不可 |
 | follows | UNIQUE(follower_id, following_id) | 同一ユーザーへの重複フォロー不可 |
 | follows | CHECK(follower_id != following_id) | 自分自身のフォロー不可 |
+| refresh_tokens | UNIQUE(token_hash) | 同じトークンは重複不可 |
 | users | CHECK(username ~ '^[A-Za-z0-9_]{2,30}$') | ユーザー名は英数字・アンダースコアで2〜30文字 |
 | users | CHECK(LENGTH(display_name) >= 1) | 表示名は1文字以上 |
 | users | CHECK(LENGTH(bio) <= 160) | 自己紹介は160文字以内 |
@@ -189,3 +211,4 @@ erDiagram
 | comment_likes | FK(user_id) ON DELETE CASCADE | ユーザー削除時にいいねも削除 |
 | follows | FK(follower_id) ON DELETE CASCADE | ユーザー削除時にフォローも削除 |
 | follows | FK(following_id) ON DELETE CASCADE | ユーザー削除時にフォローも削除 |
+| refresh_tokens | FK(user_id) ON DELETE CASCADE | ユーザー削除時にリフレッシュトークンも削除 |

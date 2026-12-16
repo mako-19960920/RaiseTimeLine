@@ -550,7 +550,7 @@ function submitLogin(event) {
     const user = db.users.find((u) => u.email.toLowerCase() === email.toLowerCase() && u.password === password);
     if (!user) message = 'メールアドレスまたはパスワードが正しくありません';
     else {
-      // 本番では JWT（有効期限24時間）を受け取り、localStorage に保存する
+      // 本番では、アクセストークン（15分）を localStorage に、リフレッシュトークン（7日）を HttpOnly Cookie に保存する
       state.currentUserId = user.id;
       state.history = [];
       state.timelineTab = 'all'; // ログイン直後は全体タイムライン
@@ -565,7 +565,7 @@ function submitLogin(event) {
 }
 
 function logout() {
-  // 本番では、ブラウザに保存した JWT を消す
+  // 本番では、ブラウザに保存したトークンを消し、サーバーのリフレッシュトークンも無効にする
   state.currentUserId = null;
   state.history = [];
   closePostModal();

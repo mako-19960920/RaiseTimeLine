@@ -26,26 +26,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       username: response.username,
       displayName: response.displayName,
     };
-    saveToken(response.token);
+    saveToken(response.accessToken);
     saveUser(loggedInUser);
     setUser(loggedInUser);
   }, []);
 
-  // JWT はサーバーに保存していないので、ブラウザから消すだけでログアウトになる。
-  // user が null になると、ProtectedRoute がログイン画面へ移す
-  const logout = useCallback(() => {
+  // ブラウザに保存したログインの状態を消す。user が null になると、ProtectedRoute がログイン画面へ移す
+  const clearSession = useCallback(() => {
     clearAuth();
     setUser(null);
   }, []);
 
-  // API が 401（JWT の有効期限切れなど）を返したら、ログアウトする
-  useEffect(() => {
-    setUnauthorizedHandler(logout);
-    return () => setUnauthorizedHandler(null);
-  }, [logout]);
+  // 画面は先にログアウトさせ、サーバーのリフレッシュトークンを無効にする処理は、その裏で行う。
+  // API が止まっていて失敗しても、画面はログアウトしたままにする
+  const logout = useCallback(() => {
+    clearSession();
+    authApi.logout().catch(() => undefined);
+  }, [clearSession]);
 
-  // ログインしたまま画面を開いたときに、保存してある JWT がまだ使えるかを確かめる。
-  // 使えなければ 401 が返り、上の処理でログアウトになる。API につながらないだけのときは、ログインしたままにする
+  // アクセストークンもリフレッシュトークンも使えなくなったら、ログイン画面へ移す
+  useEffect(() => {
+    setUnauthorizedHandler(clearSession);
+    return () => setUnauthorizedHandler(null);
+  }, [clearSession]);
+
+  // ログインしたまま画面を開いたときに、ログインがまだ有効かを確かめる（アクセストークンが切れていれば、ここで新しくなる）。
+  // リフレッシュトークンも使えなければ、上の処理でログイン画面へ移る。API につながらないだけのときは、ログインしたままにする
   const userId = user?.id;
   useEffect(() => {
     if (userId !== undefined) {

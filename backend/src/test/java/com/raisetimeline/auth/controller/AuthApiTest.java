@@ -165,7 +165,7 @@ class AuthApiTest {
 
 		login("taro@example.com", PASSWORD)
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.token").value(not(emptyOrNullString())))
+				.andExpect(jsonPath("$.accessToken").value(not(emptyOrNullString())))
 				.andExpect(jsonPath("$.userId").isNumber())
 				.andExpect(jsonPath("$.username").value("raise_taro"))
 				.andExpect(jsonPath("$.displayName").value("raise_taro"));
@@ -251,11 +251,11 @@ class AuthApiTest {
 	}
 
 	@Test
-	void 有効期限の24時間を過ぎたJWTだと401() throws Exception {
+	void 有効期限の15分を過ぎたJWTだと401() throws Exception {
 		register("taro@example.com", PASSWORD, PASSWORD, "raise_taro").andExpect(status().isCreated());
 		User user = userMapper.findByEmail("taro@example.com");
-		// 25 時間前に作った JWT
-		Clock past = Clock.offset(Clock.systemUTC(), Duration.ofHours(-25));
+		// 16 分前に作った JWT
+		Clock past = Clock.offset(Clock.systemUTC(), Duration.ofMinutes(-16));
 		String expired = new JwtTokenProvider(jwtProperties, past).createToken(user);
 
 		me("Bearer " + expired)
@@ -267,7 +267,7 @@ class AuthApiTest {
 	void ちがう鍵で署名したJWTだと401() throws Exception {
 		register("taro@example.com", PASSWORD, PASSWORD, "raise_taro").andExpect(status().isCreated());
 		User user = userMapper.findByEmail("taro@example.com");
-		var otherKey = new JwtProperties("another-test-only-secret-key-0123456789abcdef", Duration.ofHours(24));
+		var otherKey = new JwtProperties("another-test-only-secret-key-0123456789abcdef", Duration.ofMinutes(15));
 		String forged = new JwtTokenProvider(otherKey, Clock.systemUTC()).createToken(user);
 
 		me("Bearer " + forged).andExpect(status().isUnauthorized());
@@ -309,6 +309,6 @@ class AuthApiTest {
 	private String tokenOf(String email) throws Exception {
 		String json = login(email, PASSWORD).andExpect(status().isOk()).andReturn().getResponse()
 				.getContentAsString();
-		return JsonPath.read(json, "$.token");
+		return JsonPath.read(json, "$.accessToken");
 	}
 }
