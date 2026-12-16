@@ -35,6 +35,15 @@ X/Twitter風のテキストベースSNS Webアプリケーション。
 ```
 RaiseTimeLine/
 ├── frontend/          # フロントエンド (React + Vite)
+│   ├── vite.config.ts           # ポート 5174 と、/api の転送先
+│   └── src/
+│       ├── main.tsx、App.tsx    # 入口と、URL と画面の対応
+│       ├── theme.ts             # 色や文字（Material UI のテーマ）
+│       ├── pages/               # 画面
+│       ├── components/          # ヘッダーなど、画面で共通の部品
+│       ├── contexts/            # ログインの状態
+│       ├── api/                 # API の呼び出し
+│       └── utils/               # 入力チェック、localStorage への保存
 ├── backend/           # バックエンド (Spring Boot)
 ├── terraform/         # インフラ構成 (AWS / Terraform)
 ├── docs/              # 設計ドキュメント
@@ -69,7 +78,7 @@ RaiseTimeLine/
 └── README.md          # このファイル
 ```
 
-> 今は実装を始めたところで、設計書（`docs/`）、HTML・CSS・JavaScript だけで作ったプロトタイプ（`prototype/`）、バックエンド（`backend/`）、PostgreSQL を動かす `docker-compose.yml` があります。`frontend/`・`terraform/` は、これから足す予定で、今はまだありません。下の「API」などには、まだ作っていない**予定**のものも入っています。
+> 今は実装を始めたところで、設計書（`docs/`）、HTML・CSS・JavaScript だけで作ったプロトタイプ（`prototype/`）、バックエンド（`backend/`）、画面（`frontend/`）、PostgreSQL を動かす `docker-compose.yml` があります。動くのは、ユーザー登録・ログイン・ログアウトまでです（ログインした先は、仮の「Hello World」の画面）。`terraform/` は、これから足す予定で、今はまだありません。下の「API」などには、まだ作っていない**予定**のものも入っています。
 
 ## 目次
 
@@ -160,7 +169,7 @@ RaiseTimeLine/
 | フロントエンド | 言語 | TypeScript | 5.9.x |
 | フロントエンド | ビルドツール | Vite | 7.3.x |
 | フロントエンド | UI コンポーネント | Material UI（@mui/material） | 7.3.x |
-| フロントエンド | パッケージ管理 | npm | 10.9.x |
+| フロントエンド | パッケージ管理 | npm | 11.x |
 | バックエンド | 言語 | Java | 25 |
 | バックエンド | フレームワーク | Spring Boot | 4.0.3 |
 | バックエンド | ビルドツール | Gradle | 9.3.1 |
@@ -168,7 +177,7 @@ RaiseTimeLine/
 | インフラ | クラウド | AWS（EC2 + RDS + ALB + S3、画像の配信に CloudFront） | - |
 | インフラ | IaC | Terraform | 1.x |
 
-ログイン（Spring Security、jjwt）、DB アクセス（MyBatis）、テーブルの作成（Flyway）、画像の保存（AWS SDK for Java v2）、画面の移動（React Router）などのライブラリは、[docs/tech-stack.md](docs/tech-stack.md) の「6. 追加ライブラリ」にまとめています。
+ログイン（Spring Security、jjwt）、DB アクセス（MyBatis）、テーブルの作成（Flyway）、画像の保存（AWS SDK for Java v2）、画面の移動（React Router）、API の呼び出し（axios）などのライブラリは、[docs/tech-stack.md](docs/tech-stack.md) の「6. 追加ライブラリ」にまとめています。
 
 ## しくみ
 
@@ -197,7 +206,7 @@ flowchart LR
 
 ## はじめかた
 
-今は、DB（PostgreSQL）と API（Spring Boot）を動かせます。画面（`frontend/`）は、これから作ります。
+DB（PostgreSQL）、API（Spring Boot）、画面（React）を、自分の PC で動かします。
 
 ### 必要なもの
 
@@ -205,7 +214,7 @@ flowchart LR
 | --- | --- |
 | [Docker Desktop](https://www.docker.com/products/docker-desktop/) | PostgreSQL を動かす。テストでも、使い捨ての PostgreSQL を立てるのに使う |
 | Java 17 以上（JDK） | Gradle を動かす（TaskManagement の Java 21 のままでよい） |
-| [Node.js](https://nodejs.org/)（npm 付き） | フロントエンドを動かす（画面を作ってから） |
+| [Node.js](https://nodejs.org/) 24（npm 11 付き） | フロントエンドを動かす |
 
 - Gradle は `gradlew.bat`（Gradle Wrapper）が自動で用意するので、別に入れる必要はありません
 - アプリが使う Java 25 も、無ければ Gradle が初回だけ自動でダウンロードします（`backend/settings.gradle.kts` の foojay プラグイン）。`JAVA_HOME` は変えなくてよい
@@ -233,15 +242,27 @@ $b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create
 - `JWT_SECRET` を変えると、それまでにログインした人は、ログインし直しになります
 - `.env` の中身は、ほかの人や Claude に見せないでください
 
-### 2. 起動する
+### 2. 画面の部品を入れる（初回だけ）
+
+```powershell
+cd frontend
+npm ci
+```
+
+- React などの部品が `frontend/node_modules/` に入ります（Git には入りません）
+- `package-lock.json` が変わったとき（部品を足したときなど）も、もう一度実行します
+
+### 3. 起動する
 
 Claude Code に「起動して」と頼みます（サーバー起動スキル `.claude/skills/start-servers/` が動きます）。`docker compose up -d` や `gradlew bootRun` を直接動かさないでください（ポートの解放とログの記録が行われないため）。
 
 - 起動のログは `logs/` に日時付きで残ります
 - API は起動するときに、Flyway で開発用 DB のテーブルを最新にします（`backend/src/main/resources/db/migration/`）
-- 画面はまだ無いので、今は DB と API だけが起動します。API の動きは、テストか PowerShell の `Invoke-RestMethod` で確かめます
+- 起動したら、ブラウザで `http://localhost:5174` を開きます。「新規登録はこちら」から登録して、ログインします
 
-### 3. テストする
+### 4. テストする
+
+バックエンド：
 
 ```powershell
 cd backend
@@ -251,6 +272,13 @@ cd backend
 - Docker Desktop が起動している必要があります。テストは、Docker で使い捨ての PostgreSQL 17 を立てて動きます（開発用 DB と `.env` は使いません）
 - Docker が止まっていると、テストは飛ばされずに失敗します（見た目だけ成功するのを防ぐため）
 - 最後に「テストの結果：N 件（成功・失敗・飛ばした）」が出ます
+
+フロントエンド（型のチェックとビルド。自動テストはまだ無い）：
+
+```powershell
+cd frontend
+npm run build
+```
 
 ### ポート（変えないこと）
 
@@ -379,7 +407,7 @@ AWS でサーバーを作るかはまだ決めていません。作るときの�
 - コミットメッセージは Conventional Commits の形 `<type>: <説明>` にする。type は英語（`feat`・`fix`・`docs`・`chore`・`refactor`・`test`・`style`）、説明は日本語（例：`feat: ログイン機能を追加`）
 - プルリクエストのタイトルも Conventional Commits の形にし、本文に `Closes #イシュー番号` を書く。マージしたブランチは自動で消える
 - `main` には保護のルールがある。プルリクエストを通さないとマージできない。管理者も同じ
-- コミットの前に、Claude Code の品質チェックスキル（`.claude/skills/quality-check/SKILL.md`）で確かめる。今は設計書の整合性を確かめ、`frontend/`・`backend/`・`terraform/` ができたら、そのコマンドとレビューも行う。見つけた問題は直さずに報告する
-- サーバーの起動・再起動は、Claude Code のサーバー起動スキル（`.claude/skills/start-servers/SKILL.md`）を使う。決められたポートで起動し、ログを `logs/` に残す。アプリのコードができるまでは使えない（動かすと「まだアプリのコードがありません」と出て止まる）
+- コミットの前に、Claude Code の品質チェックスキル（`.claude/skills/quality-check/SKILL.md`）で確かめる。設計書の整合性と、`frontend/`・`backend/` のコマンドとレビューを行う（`terraform/` は、できてから）。見つけた問題は直さずに報告する
+- サーバーの起動・再起動は、Claude Code のサーバー起動スキル（`.claude/skills/start-servers/SKILL.md`）を使う。決められたポートで起動し、ログを `logs/` に残す
 - スキルは RaiseTimeLine 専用。TaskManagement のスキルを参考にしたが、TaskManagement 固有の仕様（ボード、ポート 5433 / 8080 / 5173 など）は引き継いでいない
 - 設計を変えたときは、`docs/` の関係する文書も一緒に直す

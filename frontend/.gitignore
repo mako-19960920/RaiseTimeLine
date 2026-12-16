@@ -1,0 +1,5 @@
+# npm が入れる部品（package.json と package-lock.json があれば作り直せる）
+node_modules/
+
+# ビルドでできるファイル
+dist/

@@ -5,7 +5,7 @@ description: RaiseTimeLine（X のようなタイムライン型 SNS）の DB・
 
 # サーバーの起動（RaiseTimeLine・ポート固定）
 
-> **今の状態**：`backend/` と `docker-compose.yml` はあるが、`frontend/`（画面）はまだ無い。スクリプトは、画面が無いときは DB と API だけを起動する（5174 には触らない）。`backend/` か `docker-compose.yml` が無いときは、「まだアプリのコードがありません」と出て止まる（何も起動せず、ポートにも触らない）。
+> **今の状態**：DB・API・画面（`frontend/`）の3つを起動する。`frontend/node_modules/` が無いと画面は起動しないので、先に `frontend` で `npm ci` を実行する（`README.md` の「はじめかた」）。`frontend/` が無い古いブランチでは、DB と API だけを起動する（5174 には触らない）。`backend/` か `docker-compose.yml` が無いときは、「まだアプリのコードがありません」と出て止まる（何も起動せず、ポートにも触らない）。
 >
 > 起動には、RaiseTimeLine フォルダの `.env`（Git の対象外）が要る。無いとき、または `DB_PASSWORD`・`JWT_SECRET` が空のときは、作り方を出して止まる。`.env` はユーザーが作る。Claude は中身を読まない・作らない。
 

@@ -8,7 +8,7 @@
 | 言語 | TypeScript | 5.9.x |
 | ビルドツール | Vite | 7.3.x |
 | UIコンポーネント | Material UI (@mui/material) | 7.3.x |
-| パッケージ管理 | npm | 10.9.x |
+| パッケージ管理 | npm | 11.x |
 
 ## 2. バックエンド
 
@@ -46,7 +46,8 @@
 
 | 項目 | 技術 | バージョン |
 | --- | --- | --- |
-| 画面の移動 | React Router | 実装開始時に決める |
+| 画面の移動 | React Router（react-router） | 7.18.x |
+| API の呼び出し | axios | 1.22.x |
 | 認証 | Spring Security | Spring Boot が決める版 |
 | JWT | jjwt（io.jsonwebtoken） | 0.12.x |
 | DB アクセス | MyBatis（mybatis-spring-boot-starter）。SQL は Mapper のアノテーション（`@Select`・`@Insert` など）に書く | 4.0.x（Spring Boot 4.0 用） |
