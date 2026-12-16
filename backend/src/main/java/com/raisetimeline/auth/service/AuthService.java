@@ -1,17 +1,19 @@
-package com.raisetimeline.service;
+package com.raisetimeline.auth.service;
 
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.raisetimeline.dto.LoginRequest;
-import com.raisetimeline.dto.LoginResponse;
-import com.raisetimeline.dto.RegisterRequest;
-import com.raisetimeline.dto.UserResponse;
+import com.raisetimeline.auth.dto.AuthResponse;
+import com.raisetimeline.auth.dto.LoginRequest;
+import com.raisetimeline.auth.dto.RegisterRequest;
+import com.raisetimeline.auth.dto.UserResponse;
+import com.raisetimeline.auth.repository.UserMapper;
+import com.raisetimeline.auth.security.JwtTokenProvider;
+import com.raisetimeline.common.exception.DuplicateResourceException;
+import com.raisetimeline.common.exception.UnauthorizedException;
 import com.raisetimeline.entity.User;
-import com.raisetimeline.mapper.UserMapper;
-import com.raisetimeline.security.JwtTokenProvider;
 
 /**
  * ユーザー登録・ログイン・ログイン中の自分の情報（docs/features/authentication.md）。
@@ -48,10 +50,10 @@ public class AuthService {
 	@Transactional
 	public UserResponse register(RegisterRequest request) {
 		if (userMapper.existsByEmail(request.email())) {
-			throw new DuplicateException(EMAIL_TAKEN);
+			throw new DuplicateResourceException(EMAIL_TAKEN);
 		}
 		if (userMapper.existsByUsername(request.username())) {
-			throw new DuplicateException(USERNAME_TAKEN);
+			throw new DuplicateResourceException(USERNAME_TAKEN);
 		}
 		User user = new User();
 		user.setEmail(request.email());
@@ -63,7 +65,7 @@ public class AuthService {
 		} catch (DuplicateKeyException e) {
 			// 上の確認のあと、同じ瞬間にほかの人が同じメールアドレスかユーザー名で登録したとき（DB の一意制約で止まる）
 			String detail = String.valueOf(e.getMessage());
-			throw new DuplicateException(detail.contains("uq_users_email_lower") ? EMAIL_TAKEN : USERNAME_TAKEN);
+			throw new DuplicateResourceException(detail.contains("uq_users_email_lower") ? EMAIL_TAKEN : USERNAME_TAKEN);
 		}
 		return UserResponse.from(userMapper.findById(user.getId()));
 	}
@@ -72,7 +74,7 @@ public class AuthService {
 	 * ログインする。メールアドレスとパスワードが合えば、JWT を返す。
 	 * メールアドレスが無いときも、パスワードが違うときも、同じ文言にする（どちらが違うかを教えない）。
 	 */
-	public LoginResponse login(LoginRequest request) {
+	public AuthResponse login(LoginRequest request) {
 		User user = userMapper.findByEmail(request.email());
 		if (user == null) {
 			passwordEncoder.matches(request.password(), dummyPasswordHash);
@@ -82,7 +84,7 @@ public class AuthService {
 			throw new UnauthorizedException(LOGIN_FAILED);
 		}
 		String token = jwtTokenProvider.createToken(user);
-		return new LoginResponse(token, user.getId(), user.getUsername(), user.getDisplayName());
+		return new AuthResponse(token, user.getId(), user.getUsername(), user.getDisplayName());
 	}
 
 	/** ログイン中の自分の情報。JWT は正しいが、ユーザーがもういないときは 401 にする */

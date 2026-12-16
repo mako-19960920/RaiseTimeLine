@@ -1,4 +1,4 @@
-package com.raisetimeline.controller;
+package com.raisetimeline.auth.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.not;
@@ -29,10 +29,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.jayway.jsonpath.JsonPath;
 import com.raisetimeline.TestcontainersConfiguration;
+import com.raisetimeline.auth.repository.UserMapper;
+import com.raisetimeline.auth.security.JwtProperties;
+import com.raisetimeline.auth.security.JwtTokenProvider;
 import com.raisetimeline.entity.User;
-import com.raisetimeline.mapper.UserMapper;
-import com.raisetimeline.security.JwtProperties;
-import com.raisetimeline.security.JwtTokenProvider;
 
 /**
  * 認証の API（登録・ログイン・自分の情報）のテスト。

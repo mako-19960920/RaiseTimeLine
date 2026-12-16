@@ -1,4 +1,4 @@
-package com.raisetimeline.security;
+package com.raisetimeline.auth.security;
 
 import java.time.Duration;
 

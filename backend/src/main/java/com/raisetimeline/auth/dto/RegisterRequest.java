@@ -1,4 +1,4 @@
-package com.raisetimeline.dto;
+package com.raisetimeline.auth.dto;
 
 import java.nio.charset.StandardCharsets;
 

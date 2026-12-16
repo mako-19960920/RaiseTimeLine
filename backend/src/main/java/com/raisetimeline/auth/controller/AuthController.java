@@ -1,4 +1,4 @@
-package com.raisetimeline.controller;
+package com.raisetimeline.auth.controller;
 
 import jakarta.validation.Valid;
 
@@ -11,11 +11,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.raisetimeline.dto.LoginRequest;
-import com.raisetimeline.dto.LoginResponse;
-import com.raisetimeline.dto.RegisterRequest;
-import com.raisetimeline.dto.UserResponse;
-import com.raisetimeline.service.AuthService;
+import com.raisetimeline.auth.dto.AuthResponse;
+import com.raisetimeline.auth.dto.LoginRequest;
+import com.raisetimeline.auth.dto.RegisterRequest;
+import com.raisetimeline.auth.dto.UserResponse;
+import com.raisetimeline.auth.service.AuthService;
 
 /**
  * 認証の API（README の「API」の表）。
@@ -40,7 +40,7 @@ public class AuthController {
 	}
 
 	@PostMapping("/login")
-	public LoginResponse login(@Valid @RequestBody LoginRequest request) {
+	public AuthResponse login(@Valid @RequestBody LoginRequest request) {
 		return authService.login(request);
 	}
 

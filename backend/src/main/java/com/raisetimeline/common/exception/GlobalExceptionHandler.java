@@ -1,4 +1,4 @@
-package com.raisetimeline.controller;
+package com.raisetimeline.common.exception;
 
 import java.util.Comparator;
 import java.util.List;
@@ -16,10 +16,6 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
-
-import com.raisetimeline.dto.ErrorResponse;
-import com.raisetimeline.service.DuplicateException;
-import com.raisetimeline.service.UnauthorizedException;
 
 /**
  * エラーの応答を、要件定義書「3.5 API 共通ルール」の形 { "status": 400, "message": "..." } にそろえる。
@@ -40,8 +36,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 	/** 同じ項目に間違いが2つ以上あるときに、どれを返すか（未入力 → 長さ → 形式 の順） */
 	private static final List<String> CODE_ORDER = List.of("NotBlank", "Size", "Email", "Pattern", "AssertTrue");
 
-	@ExceptionHandler(DuplicateException.class)
-	public ResponseEntity<ErrorResponse> duplicate(DuplicateException e) {
+	@ExceptionHandler(DuplicateResourceException.class)
+	public ResponseEntity<ErrorResponse> duplicate(DuplicateResourceException e) {
 		return error(HttpStatus.CONFLICT, e.getMessage());
 	}
 

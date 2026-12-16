@@ -22,9 +22,9 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import com.raisetimeline.security.JwtAuthenticationFilter;
-import com.raisetimeline.security.JwtProperties;
-import com.raisetimeline.security.JwtTokenProvider;
+import com.raisetimeline.auth.security.JwtAuthenticationFilter;
+import com.raisetimeline.auth.security.JwtProperties;
+import com.raisetimeline.auth.security.JwtTokenProvider;
 
 /**
  * ログイン（認証）と、API を呼べるか（認可）の設定（Spring Security）。

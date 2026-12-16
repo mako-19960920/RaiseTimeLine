@@ -45,6 +45,13 @@ RaiseTimeLine/
 │       ├── api/                 # API の呼び出し
 │       └── utils/               # 入力チェック、localStorage への保存
 ├── backend/           # バックエンド (Spring Boot)
+│   └── src/main/
+│       ├── java/com/raisetimeline/
+│       │   ├── auth/            # 認証（controller・dto・repository・security・service）
+│       │   ├── common/exception/  # エラーの応答
+│       │   ├── config/          # Spring Security の設定
+│       │   └── entity/          # テーブルの1行を表すクラス
+│       └── resources/           # application.yml と、テーブルの作成（db/migration/）
 ├── terraform/         # インフラ構成 (AWS / Terraform)
 ├── docs/              # 設計ドキュメント
 │   ├── requirements.md          # 要件定義書

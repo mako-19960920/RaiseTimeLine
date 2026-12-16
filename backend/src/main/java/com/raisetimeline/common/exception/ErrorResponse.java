@@ -1,4 +1,4 @@
-package com.raisetimeline.dto;
+package com.raisetimeline.common.exception;
 
 /**
  * エラーの応答。要件定義書「3.5 API 共通ルール」の形 { "status": 400, "message": "..." }。

@@ -12,7 +12,7 @@ export type LoginRequest = {
   password: string;
 };
 
-export type LoginResponse = {
+export type AuthResponse = {
   token: string;
   userId: number;
   username: string;
@@ -35,8 +35,8 @@ export async function register(request: RegisterRequest): Promise<UserResponse> 
 }
 
 /** ログイン。JWT とユーザーの情報が返る */
-export async function login(request: LoginRequest): Promise<LoginResponse> {
-  const response = await api.post<LoginResponse>('/auth/login', request);
+export async function login(request: LoginRequest): Promise<AuthResponse> {
+  const response = await api.post<AuthResponse>('/auth/login', request);
   return response.data;
 }
 
