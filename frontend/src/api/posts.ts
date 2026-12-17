@@ -1,4 +1,5 @@
 import { api } from '@/api/axios';
+import type { UserSummary } from '@/api/users';
 
 export type Post = {
   id: number;
@@ -11,12 +12,9 @@ export type Post = {
   likeCount: number;
   /** 自分がいいね済みか */
   liked: boolean;
-  user: {
-    id: number;
-    username: string;
-    displayName: string;
-    iconImageUrl: string | null;
-  };
+  /** コメント数（返信を含む） */
+  commentCount: number;
+  user: UserSummary;
 };
 
 export type Timeline = {

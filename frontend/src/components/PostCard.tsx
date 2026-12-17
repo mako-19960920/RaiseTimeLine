@@ -23,7 +23,7 @@ type Props = {
 
 /**
  * タイムラインの投稿カード（画面設計書 2.4）。押すと投稿詳細画面へ移る。
- * コメントのボタンと、プロフィール画面への移動は、それぞれの機能を作るときに足す。
+ * プロフィール画面への移動は、プロフィール機能を作るときに足す。
  */
 export default function PostCard({ post, mine, onLikeChange, onEdit, onDelete }: Props) {
   const navigate = useNavigate();
@@ -59,7 +59,7 @@ export default function PostCard({ post, mine, onLikeChange, onEdit, onDelete }:
 
       <PostBody post={post} />
 
-      <PostActions post={post} onLikeChange={onLikeChange}>
+      <PostActions post={post} onLikeChange={onLikeChange} onComment={() => navigate(detailPath)}>
         {mine && (
           <>
             <Button size="small" variant="outlined" onClick={onEdit}>

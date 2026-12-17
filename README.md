@@ -43,16 +43,18 @@ RaiseTimeLine/
 │       ├── components/          # ヘッダーなど、画面で共通の部品
 │       ├── contexts/            # ログインの状態と、エラーの表示
 │       ├── api/                 # API の呼び出し
-│       └── utils/               # 入力チェック、localStorage への保存、トークンの更新の順番待ち
+│       └── utils/               # 入力チェック、localStorage への保存、トークンの更新の順番待ち、コメントの並べ替え
 ├── backend/           # バックエンド (Spring Boot)
 │   └── src/main/
 │       ├── java/com/raisetimeline/
 │       │   ├── auth/            # 認証（controller・dto・repository・security・service）
 │       │   ├── post/            # 投稿（controller・dto・repository・service）
 │       │   ├── timeline/        # タイムライン（controller・dto・repository・service）
+│       │   ├── comment/         # コメント（controller・dto・repository・service）
 │       │   ├── like/            # いいね（controller・dto・repository・service）
 │       │   ├── common/exception/  # エラーの応答
 │       │   ├── common/storage/  # 画像の保存
+│       │   ├── common/dto/、common/validation/  # 書いた人の情報と、文字数の数え方
 │       │   ├── config/          # Spring Security と、画像を表示するための設定
 │       │   └── entity/          # テーブルの1行を表すクラス
 │       └── resources/           # application.yml と、テーブルの作成（db/migration/）
@@ -89,7 +91,7 @@ RaiseTimeLine/
 └── README.md          # このファイル
 ```
 
-> 今は実装を始めたところで、設計書（`docs/`）、HTML・CSS・JavaScript だけで作ったプロトタイプ（`prototype/`）、バックエンド（`backend/`）、画面（`frontend/`）、PostgreSQL を動かす `docker-compose.yml` があります。画面から使えるのは、ユーザー登録・ログイン・ログアウトと、投稿（作成・表示・編集・削除）、全体タイムライン、投稿へのいいねまでです。コメント（コメントへのいいねを含む）・プロフィール・フォロー（「フォロー中」タブを含む）・ユーザー検索は、これから作ります。`terraform/` は、これから足す予定で、今はまだありません。下の「API」などには、まだ作っていない**予定**のものも入っています。
+> 今は実装を始めたところで、設計書（`docs/`）、HTML・CSS・JavaScript だけで作ったプロトタイプ（`prototype/`）、バックエンド（`backend/`）、画面（`frontend/`）、PostgreSQL を動かす `docker-compose.yml` があります。画面から使えるのは、ユーザー登録・ログイン・ログアウトと、投稿（作成・表示・編集・削除）、全体タイムライン、いいね（投稿・コメント）、コメント・返信までです。プロフィール・フォロー（「フォロー中」タブを含む）・ユーザー検索は、これから作ります。`terraform/` は、これから足す予定で、今はまだありません。下の「API」などには、まだ作っていない**予定**のものも入っています。
 
 ## 目次
 

@@ -4,6 +4,8 @@ import jakarta.validation.constraints.AssertTrue;
 
 import org.springframework.web.multipart.MultipartFile;
 
+import com.raisetimeline.common.validation.Texts;
+
 /**
  * 投稿の作成・編集の入力（multipart/form-data）。
  * 決まりとエラーの文言は、docs/features/post.md の「4. バリデーションルール」「5. エラーケース」のとおり。
@@ -17,14 +19,8 @@ public record PostRequest(String content, MultipartFile image, Boolean removeIma
 
 	private static final int MAX_CONTENT = 280;
 
-	/**
-	 * 改行を \n にそろえる。multipart/form-data で送ると、ブラウザが改行を \r\n（2文字）に変えるので、
-	 * そのままだと、画面の残り文字数と合わなくなるため。
-	 */
 	public PostRequest {
-		if (content != null) {
-			content = content.replace("\r\n", "\n");
-		}
+		content = Texts.normalizeNewlines(content);
 	}
 
 	/** 空白や改行だけのときも、未入力とみなす */
@@ -33,10 +29,9 @@ public record PostRequest(String content, MultipartFile image, Boolean removeIma
 		return content != null && !content.isBlank();
 	}
 
-	/** 絵文字は、Java の length() だと2文字以上になることがある。DB の LENGTH と同じ数え方（コードポイント）で数える */
 	@AssertTrue(message = "投稿テキストは280文字以内で入力してください")
 	public boolean isContentWithinLimit() {
-		return content == null || content.codePointCount(0, content.length()) <= MAX_CONTENT;
+		return Texts.isWithinLimit(content, MAX_CONTENT);
 	}
 
 	/** 画像が送られてきたか。ファイルを選んでいない入力欄は、名前の無い空のファイルとして届くことがある */
