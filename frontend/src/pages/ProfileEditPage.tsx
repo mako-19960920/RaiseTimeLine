@@ -135,7 +135,14 @@ function ProfileForm({ me }: { me: UserResponse }) {
           <Button variant="outlined" disabled={submitting} onClick={() => fileInput.current?.click()}>
             変更する
           </Button>
-          <input ref={fileInput} type="file" accept={IMAGE_TYPES.join(',')} hidden onChange={handleIconChange} />
+          <input
+            ref={fileInput}
+            type="file"
+            name="icon"
+            accept={IMAGE_TYPES.join(',')}
+            hidden
+            onChange={handleIconChange}
+          />
         </Stack>
         {iconError && <FormHelperText error>{iconError}</FormHelperText>}
       </Box>
