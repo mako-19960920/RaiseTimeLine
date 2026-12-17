@@ -74,11 +74,14 @@ api.interceptors.response.use(undefined, async (error: unknown) => {
 /**
  * 画面に表示するエラーの文を返す。
  * API のエラーは { status, message } の形なので（要件定義書 3.5）、message をそのまま使う。
- * API につながらないときなど、message が無いときは、決まった文にする。
+ * API につながらないときなど、message が無いときは、fallback の文にする。
  */
-export function getErrorMessage(error: unknown): string {
+export function getErrorMessage(
+  error: unknown,
+  fallback = 'サーバーに接続できませんでした。時間をおいてもう一度お試しください',
+): string {
   if (axios.isAxiosError<{ message?: string }>(error) && error.response?.data?.message) {
     return error.response.data.message;
   }
-  return 'サーバーに接続できませんでした。時間をおいてもう一度お試しください';
+  return fallback;
 }

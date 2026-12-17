@@ -13,7 +13,7 @@ export default defineConfig({
     // ポートは固定（CLAUDE.md「8. サーバーのポート」）。使用中なら、別のポートにずれずにエラーで止まる
     port: 5174,
     strictPort: true,
-    // 画面から /api を呼ぶと、API（Spring Boot）へ転送する
-    proxy: { '/api': 'http://localhost:8081' },
+    // 画面から /api（API）と /images（投稿の画像）を呼ぶと、API（Spring Boot）へ転送する
+    proxy: { '/api': 'http://localhost:8081', '/images': 'http://localhost:8081' },
   },
 });

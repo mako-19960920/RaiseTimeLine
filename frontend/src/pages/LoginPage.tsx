@@ -42,7 +42,7 @@ export default function LoginPage() {
     setError('');
     setSubmitting(true);
     try {
-      // 成功すると user が入り、GuestRoute がホームへ移す
+      // 成功すると user が入り、GuestRoute がタイムラインへ移す
       await login({ email: email.trim(), password });
     } catch (e) {
       setError(getErrorMessage(e));

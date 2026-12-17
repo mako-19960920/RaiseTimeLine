@@ -1,0 +1,65 @@
+import { api } from '@/api/axios';
+
+export type Post = {
+  id: number;
+  content: string;
+  /** 添付画像の URL。無ければ null */
+  imageUrl: string | null;
+  createdAt: string;
+  /** 編集した投稿か */
+  edited: boolean;
+  user: {
+    id: number;
+    username: string;
+    displayName: string;
+    iconImageUrl: string | null;
+  };
+};
+
+export type Timeline = {
+  posts: Post[];
+  /** 続きがあるか */
+  hasMore: boolean;
+};
+
+export type PostInput = {
+  content: string;
+  /** 新しく選んだ画像。選んでいなければ null */
+  image: File | null;
+  /** 編集のとき、今の画像を外すか */
+  removeImage?: boolean;
+};
+
+/** 画像も送るので、JSON ではなく multipart/form-data（FormData）にする */
+function toFormData({ content, image, removeImage }: PostInput): FormData {
+  const form = new FormData();
+  form.append('content', content);
+  if (image) form.append('image', image);
+  if (removeImage) form.append('removeImage', 'true');
+  return form;
+}
+
+/** 全体タイムライン。beforeId を付けると、その投稿より前の続きを返す */
+export async function fetchTimeline(beforeId?: number): Promise<Timeline> {
+  const response = await api.get<Timeline>('/timeline/all', { params: { beforeId } });
+  return response.data;
+}
+
+export async function fetchPost(id: string): Promise<Post> {
+  const response = await api.get<Post>(`/posts/${id}`);
+  return response.data;
+}
+
+export async function createPost(input: PostInput): Promise<Post> {
+  const response = await api.post<Post>('/posts', toFormData(input));
+  return response.data;
+}
+
+export async function updatePost(id: number, input: PostInput): Promise<Post> {
+  const response = await api.put<Post>(`/posts/${id}`, toFormData(input));
+  return response.data;
+}
+
+export async function deletePost(id: number): Promise<void> {
+  await api.delete(`/posts/${id}`);
+}

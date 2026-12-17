@@ -1,8 +1,8 @@
 /**
- * ユーザー登録の入力チェック。
- * 決まりと文言は docs/features/authentication.md の「4. バリデーションルール」「5. エラーケース」のとおり。
- * バックエンドの RegisterRequest.java と同じ決まりにする（重複しているかどうかは、API だけが確かめられる）。
- * どの関数も、問題が無ければ空の文字列を返す。
+ * 入力チェック。どの関数も、問題が無ければ空の文字列を返す。
+ * 決まりと文言は、機能定義書（docs/features/）の「4. バリデーションルール」「5. エラーケース」のとおり。
+ * - ユーザー登録：authentication.md。バックエンドの RegisterRequest.java と同じ決まり（重複しているかどうかは、API だけが確かめられる）
+ * - 投稿：post.md。バックエンドの PostRequest.java と同じ決まり（画像の中身が本当に JPG・PNG かは、API が確かめる）
  */
 const MAX_EMAIL = 255;
 const MIN_PASSWORD = 8;
@@ -10,6 +10,10 @@ const MIN_PASSWORD = 8;
 const MAX_PASSWORD_BYTES = 72;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME_PATTERN = /^[A-Za-z0-9_]{2,30}$/;
+export const MAX_POST_CONTENT = 280;
+/** 画像の大きさの上限（5MB） */
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+export const IMAGE_TYPES = ['image/jpeg', 'image/png'];
 
 export function validateEmail(value: string): string {
   if (value === '') return 'メールアドレスを入力してください';
@@ -37,5 +41,22 @@ export function validatePasswordConfirm(value: string, password: string): string
 export function validateUsername(value: string): string {
   if (value === '') return 'ユーザー名を入力してください';
   if (!USERNAME_PATTERN.test(value)) return 'ユーザー名は2〜30文字の英数字・アンダースコアで入力してください';
+  return '';
+}
+
+/** 文字数。絵文字も1文字と数える（length だと、絵文字が2文字以上になることがあるため） */
+export function charCount(value: string): number {
+  return [...value].length;
+}
+
+export function validatePostContent(value: string): string {
+  if (value.trim() === '') return '投稿テキストを入力してください';
+  if (charCount(value) > MAX_POST_CONTENT) return `投稿テキストは${MAX_POST_CONTENT}文字以内で入力してください`;
+  return '';
+}
+
+export function validateImage(file: File): string {
+  if (!IMAGE_TYPES.includes(file.type)) return 'JPG・PNG形式の画像を選択してください';
+  if (file.size > MAX_IMAGE_BYTES) return '画像は5MB以下にしてください';
   return '';
 }

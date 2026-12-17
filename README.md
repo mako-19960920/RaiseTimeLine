@@ -35,7 +35,7 @@ X/Twitter風のテキストベースSNS Webアプリケーション。
 ```
 RaiseTimeLine/
 ├── frontend/          # フロントエンド (React + Vite)
-│   ├── vite.config.ts           # ポート 5174 と、/api の転送先
+│   ├── vite.config.ts           # ポート 5174 と、/api・/images の転送先
 │   └── src/
 │       ├── main.tsx、App.tsx    # 入口と、URL と画面の対応
 │       ├── theme.ts             # 色や文字（Material UI のテーマ）
@@ -88,7 +88,7 @@ RaiseTimeLine/
 └── README.md          # このファイル
 ```
 
-> 今は実装を始めたところで、設計書（`docs/`）、HTML・CSS・JavaScript だけで作ったプロトタイプ（`prototype/`）、バックエンド（`backend/`）、画面（`frontend/`）、PostgreSQL を動かす `docker-compose.yml` があります。画面から使えるのは、ユーザー登録・ログイン・ログアウトまでです（ログインした先は、「ログイン成功」と出るだけの仮の画面）。投稿（作成・表示・編集・削除）と全体タイムラインは、バックエンドの API だけができていて、画面はこれから作ります。`terraform/` は、これから足す予定で、今はまだありません。下の「API」などには、まだ作っていない**予定**のものも入っています。
+> 今は実装を始めたところで、設計書（`docs/`）、HTML・CSS・JavaScript だけで作ったプロトタイプ（`prototype/`）、バックエンド（`backend/`）、画面（`frontend/`）、PostgreSQL を動かす `docker-compose.yml` があります。画面から使えるのは、ユーザー登録・ログイン・ログアウトと、投稿（作成・表示・編集・削除）、全体タイムラインまでです。いいね・コメント・プロフィール・フォロー（「フォロー中」タブを含む）・ユーザー検索は、これから作ります。`terraform/` は、これから足す予定で、今はまだありません。下の「API」などには、まだ作っていない**予定**のものも入っています。
 
 ## 目次
 
@@ -208,7 +208,7 @@ flowchart LR
 ```
 
 1. ブラウザは画面（5174）を開く
-2. 画面が `/api/...` を呼ぶと、Vite がそれを API（8081）へ転送する（`frontend/vite.config.ts` の proxy）
+2. 画面が `/api/...`（API）や `/images/...`（投稿の画像）を呼ぶと、Vite がそれを API（8081）へ転送する（`frontend/vite.config.ts` の proxy）
 3. API はデータベース（5434）を読み書きして、JSON で返す。画像は S3 に保存する（**AWS を使い始めるまでは、PC の `backend/uploads/` に保存する**）
 4. ログインすると、API から2つのトークンを受け取る
    - **アクセストークン**（JWT、15分）：画面がブラウザの `localStorage` に保存し、そのあとの API に `Authorization: Bearer <アクセストークン>` を付けて送る
