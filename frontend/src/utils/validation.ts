@@ -3,6 +3,7 @@
  * 決まりと文言は、機能定義書（docs/features/）の「4. バリデーションルール」「5. エラーケース」のとおり。
  * - ユーザー登録：authentication.md。バックエンドの RegisterRequest.java と同じ決まり（重複しているかどうかは、API だけが確かめられる）
  * - 投稿：post.md。バックエンドの PostRequest.java と同じ決まり（画像の中身が本当に JPG・PNG かは、API が確かめる）
+ * - コメント・返信：comment.md。バックエンドの CommentRequest.java と同じ決まり
  */
 const MAX_EMAIL = 255;
 const MIN_PASSWORD = 8;
@@ -11,6 +12,7 @@ const MAX_PASSWORD_BYTES = 72;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME_PATTERN = /^[A-Za-z0-9_]{2,30}$/;
 export const MAX_POST_CONTENT = 280;
+export const MAX_COMMENT = 280;
 /** 画像の大きさの上限（5MB） */
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 export const IMAGE_TYPES = ['image/jpeg', 'image/png'];
@@ -52,6 +54,12 @@ export function charCount(value: string): number {
 export function validatePostContent(value: string): string {
   if (value.trim() === '') return '投稿テキストを入力してください';
   if (charCount(value) > MAX_POST_CONTENT) return `投稿テキストは${MAX_POST_CONTENT}文字以内で入力してください`;
+  return '';
+}
+
+export function validateComment(value: string): string {
+  if (value.trim() === '') return 'コメントを入力してください';
+  if (charCount(value) > MAX_COMMENT) return `コメントは${MAX_COMMENT}文字以内で入力してください`;
   return '';
 }
 

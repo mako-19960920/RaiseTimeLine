@@ -11,9 +11,11 @@ import com.raisetimeline.like.dto.LikeResponse;
 import com.raisetimeline.like.service.LikeService;
 
 /**
- * いいねの API。ログインが必要。どちらも、そのあとのいいね数と、自分がいいね済みかを返す。
+ * いいねの API。ログインが必要。どれも、そのあとのいいね数と、自分がいいね済みかを返す。
  * - POST /api/posts/{id}/like：投稿にいいねする
  * - DELETE /api/posts/{id}/like：投稿へのいいねを取り消す
+ * - POST /api/comments/{id}/like：コメント（返信を含む）にいいねする
+ * - DELETE /api/comments/{id}/like：コメントへのいいねを取り消す
  */
 @RestController
 @RequestMapping("/api")
@@ -33,5 +35,15 @@ public class LikeController {
 	@DeleteMapping("/posts/{id}/like")
 	public LikeResponse unlikePost(@AuthenticationPrincipal Long userId, @PathVariable Long id) {
 		return likeService.unlikePost(userId, id);
+	}
+
+	@PostMapping("/comments/{id}/like")
+	public LikeResponse likeComment(@AuthenticationPrincipal Long userId, @PathVariable Long id) {
+		return likeService.likeComment(userId, id);
+	}
+
+	@DeleteMapping("/comments/{id}/like")
+	public LikeResponse unlikeComment(@AuthenticationPrincipal Long userId, @PathVariable Long id) {
+		return likeService.unlikeComment(userId, id);
 	}
 }

@@ -17,14 +17,15 @@ import com.raisetimeline.entity.Post;
 public interface PostMapper {
 
 	/**
-	 * 投稿と、投稿した人の情報・いいね数を読む SELECT。タイムラインの SQL（TimelineMapper）でも使う。
-	 * いいね数は保存せず、読むたびに数える（docs/database-design.md 2.8）。#{viewerId} は見ている人で、いいね済みかを調べるのに使う。
+	 * 投稿と、投稿した人の情報・いいね数・コメント数を読む SELECT。タイムラインの SQL（TimelineMapper）でも使う。
+	 * いいね数とコメント数（返信を含む）は保存せず、読むたびに数える（docs/database-design.md 2.8）。#{viewerId} は見ている人で、いいね済みかを調べるのに使う。
 	 */
 	String SELECT_POST_WITH_USER = """
 			SELECT p.id, p.user_id, p.content, p.image_url, p.created_at, p.updated_at,
 			       u.username, u.display_name, u.icon_image_url,
 			       (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id) AS like_count,
-			       EXISTS (SELECT 1 FROM likes l WHERE l.post_id = p.id AND l.user_id = #{viewerId}) AS liked
+			       EXISTS (SELECT 1 FROM likes l WHERE l.post_id = p.id AND l.user_id = #{viewerId}) AS liked,
+			       (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comment_count
 			FROM posts p
 			JOIN users u ON u.id = p.user_id
 			""";
@@ -50,7 +51,7 @@ public interface PostMapper {
 			""")
 	int update(@Param("id") Long id, @Param("content") String content, @Param("imageUrl") String imageUrl);
 
-	/** 投稿を削除する */
+	/** 投稿を削除する。コメントといいねは、DB が一緒に消す（ON DELETE CASCADE） */
 	@Delete("DELETE FROM posts WHERE id = #{id}")
 	void delete(Long id);
 }
