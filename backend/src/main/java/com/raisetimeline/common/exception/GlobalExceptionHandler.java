@@ -34,7 +34,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
 	/** 間違いが2つ以上あるときに、どの項目のものを返すか（前にあるものを優先する。画面の入力欄の順） */
 	private static final List<String> FIELD_ORDER = List.of("email", "passwordWithinLimit", "password",
-			"passwordConfirm", "passwordMatching", "username", "contentPresent", "contentWithinLimit");
+			"passwordConfirm", "passwordMatching", "displayName", "displayNameWithinLimit", "username", "bioWithinLimit",
+			"contentPresent", "contentWithinLimit");
 
 	/** 同じ項目に間違いが2つ以上あるときに、どれを返すか（未入力 → 長さ → 形式 の順） */
 	private static final List<String> CODE_ORDER = List.of("NotBlank", "Size", "Email", "Pattern", "AssertTrue");
@@ -51,6 +52,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
 	@ExceptionHandler(InvalidImageException.class)
 	public ResponseEntity<ErrorResponse> invalidImage(InvalidImageException e) {
+		return error(HttpStatus.BAD_REQUEST, e.getMessage());
+	}
+
+	@ExceptionHandler(BadRequestException.class)
+	public ResponseEntity<ErrorResponse> badRequest(BadRequestException e) {
 		return error(HttpStatus.BAD_REQUEST, e.getMessage());
 	}
 

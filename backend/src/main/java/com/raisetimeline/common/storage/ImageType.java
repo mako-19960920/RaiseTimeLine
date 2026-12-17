@@ -30,6 +30,12 @@ public enum ImageType {
 		return extension;
 	}
 
+	/** 画像が送られてきたか。ファイルを選んでいない入力欄は、名前の無い空のファイルとして届くことがある */
+	public static boolean isSent(MultipartFile image) {
+		return image != null && !(image.isEmpty() && (image.getOriginalFilename() == null
+				|| image.getOriginalFilename().isEmpty()));
+	}
+
 	/** 画像の形式を見分ける。JPG・PNG でなければ InvalidImageException（400）にする */
 	public static ImageType detect(MultipartFile image) {
 		byte[] head;

@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router';
+import { useParams } from 'react-router';
 
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CircularProgress from '@mui/material/CircularProgress';
 import Stack from '@mui/material/Stack';
@@ -11,6 +10,7 @@ import Typography from '@mui/material/Typography';
 import { getErrorMessage } from '@/api/axios';
 import { fetchPost } from '@/api/posts';
 import type { Post } from '@/api/posts';
+import BackButton from '@/components/BackButton';
 import CommentSection from '@/components/CommentSection';
 import PostActions from '@/components/PostActions';
 import PostBody from '@/components/PostBody';
@@ -23,8 +23,6 @@ import { formatDate } from '@/utils/format';
  */
 export default function PostDetailPage() {
   const { id = '' } = useParams();
-  const navigate = useNavigate();
-  const location = useLocation();
   const [post, setPost] = useState<Post | null>(null);
   const [error, setError] = useState('');
   const commentInput = useRef<HTMLTextAreaElement>(null);
@@ -47,18 +45,12 @@ export default function PostDetailPage() {
     setPost((before) => before && { ...before, commentCount });
   }, []);
 
-  // URL を直接開いたときは、戻る先が無い（key が default になる）ので、タイムラインへ移る
-  const handleBack = () => {
-    if (location.key === 'default') navigate('/');
-    else navigate(-1);
-  };
-
   return (
     <Stack spacing={2}>
       <Card sx={{ px: 2.5, py: 2 }}>
-        <Button size="small" onClick={handleBack} sx={{ ml: -0.5, mb: 1 }}>
-          ← 戻る
-        </Button>
+        <Box sx={{ mb: 1 }}>
+          <BackButton />
+        </Box>
         {error && (
           <Typography color="text.secondary" align="center" sx={{ py: 4 }}>
             {error}

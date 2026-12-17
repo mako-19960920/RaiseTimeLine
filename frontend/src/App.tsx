@@ -5,8 +5,11 @@ import Container from '@mui/material/Container';
 import GuestRoute from '@/components/GuestRoute';
 import Header from '@/components/Header';
 import ProtectedRoute from '@/components/ProtectedRoute';
+import FollowListPage from '@/pages/FollowListPage';
 import LoginPage from '@/pages/LoginPage';
 import PostDetailPage from '@/pages/PostDetailPage';
+import ProfileEditPage from '@/pages/ProfileEditPage';
+import ProfilePage from '@/pages/ProfilePage';
 import RegisterPage from '@/pages/RegisterPage';
 import TimelinePage from '@/pages/TimelinePage';
 
@@ -27,6 +30,10 @@ export default function App() {
           <Route element={<ProtectedRoute />}>
             <Route path="/" element={<TimelinePage />} />
             <Route path="/posts/:id" element={<PostDetailPage />} />
+            <Route path="/users/:username" element={<ProfilePage />} />
+            <Route path="/users/:username/following" element={<FollowListPage tab="following" />} />
+            <Route path="/users/:username/followers" element={<FollowListPage tab="followers" />} />
+            <Route path="/profile/edit" element={<ProfileEditPage />} />
           </Route>
 
           {/* 無い URL を開いたときは、タイムラインへ移る（ログインしていなければ、そこからログイン画面へ移る） */}

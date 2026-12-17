@@ -11,6 +11,8 @@ type AuthContextValue = {
   user: AuthUser | null;
   login: (request: authApi.LoginRequest) => Promise<void>;
   logout: () => void;
+  /** プロフィールを変えたあとに、ヘッダーなどで使うユーザー名・表示名を新しくする */
+  updateUser: (latest: AuthUser) => void;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -44,6 +46,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     authApi.logout().catch(() => undefined);
   }, [clearSession]);
 
+  const updateUser = useCallback(({ id, username, displayName }: AuthUser) => {
+    // 待っている間にログアウトしたり、別の人でログインし直したりしていたら、何もしない
+    if (loadUser()?.id !== id) return;
+    const latest = { id, username, displayName };
+    saveUser(latest);
+    setUser(latest);
+  }, []);
+
   // アクセストークンもリフレッシュトークンも使えなくなったら、ログイン画面へ移す
   useEffect(() => {
     setUnauthorizedHandler(clearSession);
@@ -51,15 +61,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [clearSession]);
 
   // ログインしたまま画面を開いたときに、ログインがまだ有効かを確かめる（アクセストークンが切れていれば、ここで新しくなる）。
-  // リフレッシュトークンも使えなければ、上の処理でログイン画面へ移る。API につながらないだけのときは、ログインしたままにする
+  // リフレッシュトークンも使えなければ、上の処理でログイン画面へ移る。API につながらないだけのときは、ログインしたままにする。
+  // ほかのブラウザでユーザー名を変えていたときのために、返ってきた情報で新しくする
   const userId = user?.id;
   useEffect(() => {
     if (userId !== undefined) {
-      authApi.fetchMe().catch(() => undefined);
+      authApi.fetchMe().then(updateUser).catch(() => undefined);
     }
-  }, [userId]);
+  }, [userId, updateUser]);
 
-  const value = useMemo(() => ({ user, login, logout }), [user, login, logout]);
+  const value = useMemo(() => ({ user, login, logout, updateUser }), [user, login, logout, updateUser]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

@@ -32,6 +32,14 @@ public interface UserMapper {
 			""")
 	User findById(Long id);
 
+	/** ユーザー名でユーザーを探す。いなければ null */
+	@Select("""
+			SELECT id, email, password_hash, username, display_name, bio, icon_image_url, created_at, updated_at
+			FROM users
+			WHERE LOWER(username) = LOWER(#{username})
+			""")
+	User findByUsername(String username);
+
 	/** このメールアドレスのユーザーがいるか */
 	@Select("SELECT EXISTS (SELECT 1 FROM users WHERE LOWER(email) = LOWER(#{email}))")
 	boolean existsByEmail(String email);

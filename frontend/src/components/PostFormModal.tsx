@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 
 import Alert from '@mui/material/Alert';
@@ -16,6 +16,7 @@ import { getErrorMessage } from '@/api/axios';
 import { createPost, updatePost } from '@/api/posts';
 import type { Post } from '@/api/posts';
 import ModalTitle from '@/components/ModalTitle';
+import { useObjectUrl } from '@/hooks/useObjectUrl';
 import { charCount, IMAGE_TYPES, MAX_POST_CONTENT, validateImage, validatePostContent } from '@/utils/validation';
 
 type Props = {
@@ -153,19 +154,4 @@ export default function PostFormModal({ post, onSaved, onClose }: Props) {
       </Box>
     </Dialog>
   );
-}
-
-/** 選んだファイルを <img> で表示するための、一時的な URL を作る。使い終わったら片付ける */
-function useObjectUrl(file: File | null): string | null {
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => {
-    if (!file) {
-      setUrl(null);
-      return;
-    }
-    const created = URL.createObjectURL(file);
-    setUrl(created);
-    return () => URL.revokeObjectURL(created);
-  }, [file]);
-  return url;
 }

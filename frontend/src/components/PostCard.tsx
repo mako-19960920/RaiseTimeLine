@@ -14,18 +14,15 @@ import { formatDate } from '@/utils/format';
 
 type Props = {
   post: Post;
-  /** 自分の投稿か（編集・削除のボタンを出す） */
-  mine: boolean;
+  /** 編集・削除のボタンを出すか */
+  editable: boolean;
   onLikeChange: (state: LikeState) => void;
   onEdit: () => void;
   onDelete: () => void;
 };
 
-/**
- * タイムラインの投稿カード（画面設計書 2.4）。押すと投稿詳細画面へ移る。
- * プロフィール画面への移動は、プロフィール機能を作るときに足す。
- */
-export default function PostCard({ post, mine, onLikeChange, onEdit, onDelete }: Props) {
+/** 投稿カード（画面設計書 2.4・2.7）。押すと投稿詳細画面へ、ユーザー名を押すとプロフィール画面へ移る */
+export default function PostCard({ post, editable, onLikeChange, onEdit, onDelete }: Props) {
   const navigate = useNavigate();
   const detailPath = `/posts/${post.id}`;
 
@@ -60,7 +57,7 @@ export default function PostCard({ post, mine, onLikeChange, onEdit, onDelete }:
       <PostBody post={post} />
 
       <PostActions post={post} onLikeChange={onLikeChange} onComment={() => navigate(detailPath)}>
-        {mine && (
+        {editable && (
           <>
             <Button size="small" variant="outlined" onClick={onEdit}>
               編集

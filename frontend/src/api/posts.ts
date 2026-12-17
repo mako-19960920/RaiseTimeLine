@@ -17,11 +17,15 @@ export type Post = {
   user: UserSummary;
 };
 
-export type Timeline = {
+/** 投稿の一覧の1回分（20件まで） */
+export type PostPage = {
   posts: Post[];
   /** 続きがあるか */
   hasMore: boolean;
 };
+
+/** タイムラインの種類。all は全体、following はフォロー中（自分の投稿も含む） */
+export type TimelineTab = 'all' | 'following';
 
 export type PostInput = {
   content: string;
@@ -40,9 +44,9 @@ function toFormData({ content, image, removeImage }: PostInput): FormData {
   return form;
 }
 
-/** 全体タイムライン。beforeId を付けると、その投稿より前の続きを返す */
-export async function fetchTimeline(beforeId?: number): Promise<Timeline> {
-  const response = await api.get<Timeline>('/timeline/all', { params: { beforeId } });
+/** タイムライン。beforeId を付けると、その投稿より前の続きを返す */
+export async function fetchTimeline(tab: TimelineTab, beforeId?: number): Promise<PostPage> {
+  const response = await api.get<PostPage>(`/timeline/${tab}`, { params: { beforeId } });
   return response.data;
 }
 
