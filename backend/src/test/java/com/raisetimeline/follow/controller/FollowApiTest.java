@@ -1,0 +1,185 @@
+package com.raisetimeline.follow.controller;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.raisetimeline.TestUsers;
+import com.raisetimeline.TestcontainersConfiguration;
+import com.raisetimeline.entity.User;
+
+/**
+ * フォローの API と、フォロー中タイムラインのテスト（docs/features/profile.md の 2.3〜2.5、timeline.md の 2.2）。
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import({ TestcontainersConfiguration.class, TestUsers.class })
+@ActiveProfiles("test")
+@Transactional
+class FollowApiTest {
+
+	@Autowired
+	private MockMvc mockMvc;
+
+	@Autowired
+	private JdbcTemplate jdbc;
+
+	@Autowired
+	private TestUsers testUsers;
+
+	private User taro;
+	private User hanako;
+	private User jiro;
+
+	@BeforeEach
+	void setUp() {
+		taro = testUsers.create("taro");
+		hanako = testUsers.create("hanako");
+		jiro = testUsers.create("jiro");
+	}
+
+	@Test
+	void フォローして解除できる() throws Exception {
+		perform(jiro, post("/api/users/hanako/follow"));
+		perform(taro, post("/api/users/hanako/follow"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.following").value(true))
+				.andExpect(jsonPath("$.followerCount").value(2));
+
+		perform(taro, get("/api/users/hanako"))
+				.andExpect(jsonPath("$.following").value(true))
+				.andExpect(jsonPath("$.followerCount").value(2))
+				.andExpect(jsonPath("$.followingCount").value(0));
+		perform(taro, get("/api/users/taro"))
+				.andExpect(jsonPath("$.followerCount").value(0))
+				.andExpect(jsonPath("$.followingCount").value(1));
+
+		perform(taro, delete("/api/users/hanako/follow"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.following").value(false))
+				.andExpect(jsonPath("$.followerCount").value(1));
+		perform(taro, get("/api/users/hanako")).andExpect(jsonPath("$.following").value(false));
+	}
+
+	@Test
+	void 二回フォローしても1件だけでフォローしていない人の解除もエラーにならない() throws Exception {
+		perform(taro, post("/api/users/hanako/follow"));
+		perform(taro, post("/api/users/HANAKO/follow"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.followerCount").value(1));
+
+		perform(jiro, delete("/api/users/hanako/follow"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.followerCount").value(1));
+	}
+
+	@Test
+	void 自分自身はフォローできない() throws Exception {
+		perform(taro, post("/api/users/taro/follow"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.status").value(400))
+				.andExpect(jsonPath("$.message").value("自分自身はフォローできません"));
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM follows", Integer.class)).isZero();
+	}
+
+	@Test
+	void フォロー一覧とフォロワー一覧は新しい順に返る() throws Exception {
+		jdbc.update("UPDATE users SET bio = 'はじめまして' WHERE id = ?", hanako.getId());
+		perform(taro, post("/api/users/jiro/follow"));
+		perform(taro, post("/api/users/hanako/follow"));
+		perform(hanako, post("/api/users/jiro/follow"));
+
+		// ほかの人の一覧も見られる
+		perform(jiro, get("/api/users/taro/following"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[*].username", contains("hanako", "jiro")))
+				.andExpect(jsonPath("$[0].displayName").value("hanakoさん"))
+				.andExpect(jsonPath("$[0].bio").value("はじめまして"))
+				.andExpect(jsonPath("$[0].email").doesNotExist());
+		perform(jiro, get("/api/users/jiro/followers"))
+				.andExpect(jsonPath("$[*].username", contains("hanako", "taro")));
+		perform(jiro, get("/api/users/taro/followers")).andExpect(jsonPath("$", hasSize(0)));
+	}
+
+	@Test
+	void いないユーザーはどれも404() throws Exception {
+		for (ResultActions result : new ResultActions[] { perform(taro, post("/api/users/nobody/follow")),
+				perform(taro, delete("/api/users/nobody/follow")), perform(taro, get("/api/users/nobody/following")),
+				perform(taro, get("/api/users/nobody/followers")) }) {
+			result.andExpect(status().isNotFound())
+					.andExpect(jsonPath("$.message").value("ユーザーが見つかりません"));
+		}
+	}
+
+	@Test
+	void ログインしていないと401() throws Exception {
+		mockMvc.perform(post("/api/users/hanako/follow")).andExpect(status().isUnauthorized());
+		mockMvc.perform(delete("/api/users/hanako/follow")).andExpect(status().isUnauthorized());
+		mockMvc.perform(get("/api/users/hanako/following")).andExpect(status().isUnauthorized());
+		mockMvc.perform(get("/api/users/hanako/followers")).andExpect(status().isUnauthorized());
+		mockMvc.perform(get("/api/timeline/following")).andExpect(status().isUnauthorized());
+	}
+
+	// ---------- フォロー中タイムライン ----------
+
+	@Test
+	void フォロー中タイムラインにはフォローしている人と自分の投稿だけが出る() throws Exception {
+		insertPost(hanako, "花子1");
+		insertPost(jiro, "次郎");
+		insertPost(taro, "太郎");
+		insertPost(hanako, "花子2");
+		perform(taro, post("/api/users/hanako/follow"));
+		// 相手からフォローされているだけでは出ない
+		perform(jiro, post("/api/users/taro/follow"));
+
+		perform(taro, get("/api/timeline/following"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.posts[*].content", contains("花子2", "太郎", "花子1")))
+				.andExpect(jsonPath("$.hasMore").value(false));
+	}
+
+	@Test
+	void フォロー中タイムラインも20件ずつ返る() throws Exception {
+		perform(taro, post("/api/users/hanako/follow"));
+		for (int i = 1; i <= 21; i++) {
+			insertPost(hanako, "投稿" + i);
+			insertPost(jiro, "次郎" + i);
+		}
+
+		perform(taro, get("/api/timeline/following"))
+				.andExpect(jsonPath("$.posts", hasSize(20)))
+				.andExpect(jsonPath("$.posts[19].content").value("投稿2"))
+				.andExpect(jsonPath("$.hasMore").value(true));
+		long second = jdbc.queryForObject("SELECT id FROM posts WHERE content = '投稿2'", Long.class);
+		perform(taro, get("/api/timeline/following?beforeId=" + second))
+				.andExpect(jsonPath("$.posts[*].content", contains("投稿1")))
+				.andExpect(jsonPath("$.hasMore").value(false));
+	}
+
+	private ResultActions perform(User user, AbstractMockHttpServletRequestBuilder<?> request) throws Exception {
+		return mockMvc.perform(request.header(HttpHeaders.AUTHORIZATION, testUsers.bearer(user)));
+	}
+
+	private void insertPost(User user, String content) {
+		jdbc.update("INSERT INTO posts (user_id, content) VALUES (?, ?)", user.getId(), content);
+	}
+}

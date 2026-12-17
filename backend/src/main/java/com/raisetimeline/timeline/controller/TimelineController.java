@@ -11,7 +11,9 @@ import com.raisetimeline.timeline.service.TimelineService;
 
 /**
  * タイムラインの API。ログインが必要。
- * - GET /api/timeline/all：全体タイムライン（20件ずつ。続きは ?beforeId=最後の投稿のID）
+ * どちらも20件ずつ返す。続きは ?beforeId=最後の投稿のID を付けて呼ぶ。
+ * - GET /api/timeline/all：全体タイムライン
+ * - GET /api/timeline/following：フォロー中タイムライン（自分の投稿も含む）
  */
 @RestController
 @RequestMapping("/api/timeline")
@@ -27,5 +29,11 @@ public class TimelineController {
 	public TimelineResponse all(@AuthenticationPrincipal Long userId,
 			@RequestParam(required = false) Long beforeId) {
 		return timelineService.all(userId, beforeId);
+	}
+
+	@GetMapping("/following")
+	public TimelineResponse following(@AuthenticationPrincipal Long userId,
+			@RequestParam(required = false) Long beforeId) {
+		return timelineService.following(userId, beforeId);
 	}
 }

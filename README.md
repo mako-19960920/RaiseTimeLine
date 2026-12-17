@@ -42,6 +42,7 @@ RaiseTimeLine/
 │       ├── pages/               # 画面
 │       ├── components/          # ヘッダーなど、画面で共通の部品
 │       ├── contexts/            # ログインの状態と、エラーの表示
+│       ├── hooks/               # 投稿の一覧の読み込みなど、画面で共通の処理
 │       ├── api/                 # API の呼び出し
 │       └── utils/               # 入力チェック、localStorage への保存、トークンの更新の順番待ち、コメントの並べ替え
 ├── backend/           # バックエンド (Spring Boot)
@@ -52,6 +53,8 @@ RaiseTimeLine/
 │       │   ├── timeline/        # タイムライン（controller・dto・repository・service）
 │       │   ├── comment/         # コメント（controller・dto・repository・service）
 │       │   ├── like/            # いいね（controller・dto・repository・service）
+│       │   ├── profile/         # プロフィール（controller・dto・repository・service）
+│       │   ├── follow/          # フォロー（controller・dto・repository・service）
 │       │   ├── common/exception/  # エラーの応答
 │       │   ├── common/storage/  # 画像の保存
 │       │   ├── common/dto/、common/validation/  # 書いた人の情報と、文字数の数え方
@@ -91,7 +94,7 @@ RaiseTimeLine/
 └── README.md          # このファイル
 ```
 
-> 今は実装を始めたところで、設計書（`docs/`）、HTML・CSS・JavaScript だけで作ったプロトタイプ（`prototype/`）、バックエンド（`backend/`）、画面（`frontend/`）、PostgreSQL を動かす `docker-compose.yml` があります。画面から使えるのは、ユーザー登録・ログイン・ログアウトと、投稿（作成・表示・編集・削除）、全体タイムライン、いいね（投稿・コメント）、コメント・返信までです。プロフィール・フォロー（「フォロー中」タブを含む）・ユーザー検索は、これから作ります。`terraform/` は、これから足す予定で、今はまだありません。下の「API」などには、まだ作っていない**予定**のものも入っています。
+> 今は実装を始めたところで、設計書（`docs/`）、HTML・CSS・JavaScript だけで作ったプロトタイプ（`prototype/`）、バックエンド（`backend/`）、画面（`frontend/`）、PostgreSQL を動かす `docker-compose.yml` があります。画面から使えるのは、ユーザー登録・ログイン・ログアウトと、投稿（作成・表示・編集・削除）、タイムライン（全体・フォロー中）、いいね（投稿・コメント）、コメント・返信、プロフィール・フォローまでです。ユーザー検索は、これから作ります。`terraform/` は、これから足す予定で、今はまだありません。下の「API」などには、まだ作っていない**予定**のものも入っています。
 
 ## 目次
 
@@ -336,7 +339,7 @@ TaskManagement（5433 / 8080 / 5173）と同時に動かせるよう、別の番
 | 認証 | POST | `/api/auth/logout` | ログアウト。リフレッシュトークンを無効にし、Cookie を消す |
 | 認証 | GET | `/api/auth/me` | ログイン中の自分の情報 |
 | タイムライン | GET | `/api/timeline/all` | 全体タイムライン。新しい順に20件ずつ返す。続きは `?beforeId=最後の投稿のID` を付けて呼ぶ |
-| タイムライン | GET | `/api/timeline/following` | フォロー中タイムライン（自分の投稿も含む） |
+| タイムライン | GET | `/api/timeline/following` | フォロー中タイムライン（自分の投稿も含む）。20件ずつで、続きの読み方は全体と同じ |
 | 投稿 | POST | `/api/posts` | 投稿する（`multipart/form-data`。`content` と、画像があれば `image`） |
 | 投稿 | GET | `/api/posts/{id}` | 投稿を1件返す |
 | 投稿 | PUT | `/api/posts/{id}` | 自分の投稿を編集する（`multipart/form-data`。画像を外すときは `removeImage=true`） |
@@ -349,8 +352,8 @@ TaskManagement（5433 / 8080 / 5173）と同時に動かせるよう、別の番
 | いいね | POST | `/api/comments/{id}/like` | コメントにいいねする |
 | いいね | DELETE | `/api/comments/{id}/like` | コメントへのいいねを取り消す |
 | プロフィール | GET | `/api/users/{username}` | プロフィール |
-| プロフィール | GET | `/api/users/{username}/posts` | そのユーザーの投稿一覧 |
-| プロフィール | PUT | `/api/profile` | 自分のプロフィールを編集する（`multipart/form-data`） |
+| プロフィール | GET | `/api/users/{username}/posts` | そのユーザーの投稿一覧。20件ずつで、続きの読み方はタイムラインと同じ |
+| プロフィール | PUT | `/api/profile` | 自分のプロフィールを編集する（`multipart/form-data`。`displayName`・`username`・`bio` と、アイコン画像を変えるときは `icon`） |
 | フォロー | POST | `/api/users/{username}/follow` | フォローする |
 | フォロー | DELETE | `/api/users/{username}/follow` | フォローを解除する |
 | フォロー | GET | `/api/users/{username}/following` | フォロー一覧 |

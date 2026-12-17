@@ -1,0 +1,53 @@
+package com.raisetimeline.follow.controller;
+
+import java.util.List;
+
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.raisetimeline.common.dto.UserCardResponse;
+import com.raisetimeline.follow.dto.FollowResponse;
+import com.raisetimeline.follow.service.FollowService;
+
+/**
+ * フォローの API。ログインが必要。
+ * - POST /api/users/{username}/follow：フォローする
+ * - DELETE /api/users/{username}/follow：フォローを解除する
+ * - GET /api/users/{username}/following：フォロー一覧
+ * - GET /api/users/{username}/followers：フォロワー一覧
+ */
+@RestController
+@RequestMapping("/api/users/{username}")
+public class FollowController {
+
+	private final FollowService followService;
+
+	public FollowController(FollowService followService) {
+		this.followService = followService;
+	}
+
+	@PostMapping("/follow")
+	public FollowResponse follow(@AuthenticationPrincipal Long userId, @PathVariable String username) {
+		return followService.follow(userId, username);
+	}
+
+	@DeleteMapping("/follow")
+	public FollowResponse unfollow(@AuthenticationPrincipal Long userId, @PathVariable String username) {
+		return followService.unfollow(userId, username);
+	}
+
+	@GetMapping("/following")
+	public List<UserCardResponse> following(@PathVariable String username) {
+		return followService.following(username);
+	}
+
+	@GetMapping("/followers")
+	public List<UserCardResponse> followers(@PathVariable String username) {
+		return followService.followers(username);
+	}
+}

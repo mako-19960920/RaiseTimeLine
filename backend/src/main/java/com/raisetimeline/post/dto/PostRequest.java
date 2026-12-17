@@ -34,12 +34,6 @@ public record PostRequest(String content, MultipartFile image, Boolean removeIma
 		return Texts.isWithinLimit(content, MAX_CONTENT);
 	}
 
-	/** 画像が送られてきたか。ファイルを選んでいない入力欄は、名前の無い空のファイルとして届くことがある */
-	public boolean hasImage() {
-		return image != null && !(image.isEmpty() && (image.getOriginalFilename() == null
-				|| image.getOriginalFilename().isEmpty()));
-	}
-
 	/** 今の画像を外すか */
 	public boolean wantsImageRemoved() {
 		return Boolean.TRUE.equals(removeImage);

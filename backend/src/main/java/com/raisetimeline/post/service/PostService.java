@@ -120,7 +120,7 @@ public class PostService {
 
 	/** 画像が送られてきていれば保存し、その URL を返す。無ければ null */
 	private String saveImage(PostRequest request) {
-		if (!request.hasImage()) {
+		if (!ImageType.isSent(request.image())) {
 			return null;
 		}
 		ImageType type = ImageType.detect(request.image());

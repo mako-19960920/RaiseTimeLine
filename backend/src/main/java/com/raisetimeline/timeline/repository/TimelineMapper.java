@@ -23,4 +23,24 @@ public interface TimelineMapper {
 			""")
 	List<PostWithUser> findAll(@Param("viewerId") Long viewerId, @Param("beforeId") long beforeId,
 			@Param("limit") int limit);
+
+	/** 見ている人がフォローしている人の投稿と、自分の投稿を返す。並べ方と件数は findAll と同じ */
+	@Select(PostMapper.SELECT_POST_WITH_USER + """
+			WHERE p.id < #{beforeId}
+			  AND (p.user_id = #{viewerId}
+			       OR p.user_id IN (SELECT f.following_id FROM follows f WHERE f.follower_id = #{viewerId}))
+			ORDER BY p.id DESC
+			LIMIT #{limit}
+			""")
+	List<PostWithUser> findFollowing(@Param("viewerId") Long viewerId, @Param("beforeId") long beforeId,
+			@Param("limit") int limit);
+
+	/** userId の人の投稿だけを返す。並べ方と件数は findAll と同じ */
+	@Select(PostMapper.SELECT_POST_WITH_USER + """
+			WHERE p.id < #{beforeId} AND p.user_id = #{userId}
+			ORDER BY p.id DESC
+			LIMIT #{limit}
+			""")
+	List<PostWithUser> findByUserId(@Param("viewerId") Long viewerId, @Param("userId") Long userId,
+			@Param("beforeId") long beforeId, @Param("limit") int limit);
 }

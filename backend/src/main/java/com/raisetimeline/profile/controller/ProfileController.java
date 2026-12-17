@@ -1,0 +1,54 @@
+package com.raisetimeline.profile.controller;
+
+import jakarta.validation.Valid;
+
+import org.springframework.http.MediaType;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.raisetimeline.profile.dto.ProfileRequest;
+import com.raisetimeline.profile.dto.ProfileResponse;
+import com.raisetimeline.profile.service.ProfileService;
+import com.raisetimeline.timeline.dto.TimelineResponse;
+import com.raisetimeline.timeline.service.TimelineService;
+
+/**
+ * プロフィールの API。ログインが必要。
+ * - GET /api/users/{username}：プロフィール
+ * - GET /api/users/{username}/posts：そのユーザーの投稿一覧（タイムラインと同じく20件ずつ。続きは ?beforeId=最後の投稿のID）
+ * - PUT /api/profile：自分のプロフィールを編集する（アイコン画像も送るので multipart/form-data）
+ */
+@RestController
+@RequestMapping("/api")
+public class ProfileController {
+
+	private final ProfileService profileService;
+	private final TimelineService timelineService;
+
+	public ProfileController(ProfileService profileService, TimelineService timelineService) {
+		this.profileService = profileService;
+		this.timelineService = timelineService;
+	}
+
+	@GetMapping("/users/{username}")
+	public ProfileResponse get(@AuthenticationPrincipal Long userId, @PathVariable String username) {
+		return profileService.get(userId, username);
+	}
+
+	@GetMapping("/users/{username}/posts")
+	public TimelineResponse posts(@AuthenticationPrincipal Long userId, @PathVariable String username,
+			@RequestParam(required = false) Long beforeId) {
+		return timelineService.ofUser(userId, username, beforeId);
+	}
+
+	@PutMapping(path = "/profile", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+	public ProfileResponse update(@AuthenticationPrincipal Long userId, @Valid @ModelAttribute ProfileRequest request) {
+		return profileService.update(userId, request);
+	}
+}

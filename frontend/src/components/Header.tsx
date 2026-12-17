@@ -1,6 +1,7 @@
 import { Link as RouterLink } from 'react-router';
 
 import AppBar from '@mui/material/AppBar';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Container from '@mui/material/Container';
 import Toolbar from '@mui/material/Toolbar';
@@ -10,7 +11,7 @@ import { useAuth } from '@/contexts/AuthContext';
 
 /**
  * 共通ヘッダー（画面設計書 2.1）。ログイン画面とユーザー登録画面では、ロゴだけを表示する。
- * 検索アイコンとプロフィールは、それぞれの画面を作るときに足す。
+ * 検索アイコンは、ユーザー検索画面を作るときに足す。
  */
 export default function Header() {
   const { user, logout } = useAuth();
@@ -34,9 +35,14 @@ export default function Header() {
             </Typography>
           )}
           {user && (
-            <Button color="inherit" onClick={logout}>
-              ログアウト
-            </Button>
+            <Box>
+              <Button color="inherit" component={RouterLink} to={`/users/${user.username}`}>
+                プロフィール
+              </Button>
+              <Button color="inherit" onClick={logout}>
+                ログアウト
+              </Button>
+            </Box>
           )}
         </Toolbar>
       </Container>
