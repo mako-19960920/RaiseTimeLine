@@ -51,7 +51,7 @@ class PostServiceTest {
 		post.setId(10L);
 		post.setUserId(1L);
 		post.setImageUrl(OLD_URL);
-		given(postMapper.findById(10L)).willReturn(post);
+		given(postMapper.findById(10L, 1L)).willReturn(post);
 	}
 
 	@Test

@@ -10,13 +10,14 @@ import Typography from '@mui/material/Typography';
 import { getErrorMessage } from '@/api/axios';
 import { fetchPost } from '@/api/posts';
 import type { Post } from '@/api/posts';
+import PostActions from '@/components/PostActions';
 import PostBody from '@/components/PostBody';
 import PostHeader from '@/components/PostHeader';
 import { formatDate } from '@/utils/format';
 
 /**
  * 投稿詳細画面（画面設計書 2.6）。編集・削除は、この画面ではなくタイムラインから行う（投稿機能定義書 2.5）。
- * いいねとコメントは、それぞれの機能を作るときに足す。
+ * コメントは、コメント機能を作るときに足す。
  */
 export default function PostDetailPage() {
   const { id = '' } = useParams();
@@ -64,9 +65,13 @@ export default function PostDetailPage() {
         <article>
           <PostHeader post={post} />
           <PostBody post={post} />
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
             {formatDate(post.createdAt)}
           </Typography>
+          <PostActions
+            post={post}
+            onLikeChange={(state) => setPost((before) => before && { ...before, ...state })}
+          />
         </article>
       )}
     </Card>

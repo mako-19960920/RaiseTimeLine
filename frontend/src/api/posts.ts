@@ -8,6 +8,9 @@ export type Post = {
   createdAt: string;
   /** 編集した投稿か */
   edited: boolean;
+  likeCount: number;
+  /** 自分がいいね済みか */
+  liked: boolean;
   user: {
     id: number;
     username: string;

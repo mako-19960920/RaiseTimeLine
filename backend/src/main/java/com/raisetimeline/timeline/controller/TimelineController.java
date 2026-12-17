@@ -1,5 +1,6 @@
 package com.raisetimeline.timeline.controller;
 
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -23,7 +24,8 @@ public class TimelineController {
 	}
 
 	@GetMapping("/all")
-	public TimelineResponse all(@RequestParam(required = false) Long beforeId) {
-		return timelineService.all(beforeId);
+	public TimelineResponse all(@AuthenticationPrincipal Long userId,
+			@RequestParam(required = false) Long beforeId) {
+		return timelineService.all(userId, beforeId);
 	}
 }

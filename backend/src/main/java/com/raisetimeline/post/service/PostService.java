@@ -61,12 +61,12 @@ public class PostService {
 			imageStorage.delete(imageUrl);
 			throw new SaveFailedException(SAVE_FAILED, e);
 		}
-		return get(post.getId());
+		return get(userId, post.getId());
 	}
 
-	/** 投稿を1件返す */
-	public PostResponse get(Long id) {
-		return PostResponse.from(find(id));
+	/** 投稿を1件返す。userId は見ている人（いいね済みかを調べるのに使う） */
+	public PostResponse get(Long userId, Long id) {
+		return PostResponse.from(find(userId, id));
 	}
 
 	/** 自分の投稿を編集する。画像は、新しい画像があれば差し替え、「外す」なら無しにし、どちらでもなければそのまま残す */
@@ -91,7 +91,7 @@ public class PostService {
 		if (oldImageUrl != null && !oldImageUrl.equals(imageUrl)) {
 			imageStorage.delete(oldImageUrl);
 		}
-		return get(id);
+		return get(userId, id);
 	}
 
 	/** 自分の投稿を削除する。画像も消す */
@@ -101,8 +101,8 @@ public class PostService {
 		imageStorage.delete(post.getImageUrl());
 	}
 
-	private PostWithUser find(Long id) {
-		PostWithUser post = postMapper.findById(id);
+	private PostWithUser find(Long userId, Long id) {
+		PostWithUser post = postMapper.findById(id, userId);
 		if (post == null) {
 			throw new ResourceNotFoundException(NOT_FOUND);
 		}
@@ -111,7 +111,7 @@ public class PostService {
 
 	/** 自分の投稿を探す。ほかの人の投稿なら 403 にする */
 	private PostWithUser findOwn(Long userId, Long id) {
-		PostWithUser post = find(id);
+		PostWithUser post = find(userId, id);
 		if (!post.getUserId().equals(userId)) {
 			throw new ForbiddenException(NOT_OWNER);
 		}

@@ -27,11 +27,13 @@ public class TimelineService {
 	/**
 	 * 全体タイムライン。
 	 *
+	 * @param userId 見ている人（いいね済みかを調べるのに使う）
 	 * @param beforeId この ID より前の投稿を返す。null なら最新から
 	 */
-	public TimelineResponse all(Long beforeId) {
+	public TimelineResponse all(Long userId, Long beforeId) {
 		// 1件多く読み、21件目があれば「続きがある」と分かる
-		List<PostWithUser> rows = timelineMapper.findAll(beforeId == null ? Long.MAX_VALUE : beforeId, PAGE_SIZE + 1);
+		List<PostWithUser> rows = timelineMapper.findAll(userId, beforeId == null ? Long.MAX_VALUE : beforeId,
+				PAGE_SIZE + 1);
 		List<PostResponse> posts = rows.stream().limit(PAGE_SIZE).map(PostResponse::from).toList();
 		return new TimelineResponse(posts, rows.size() > PAGE_SIZE);
 	}

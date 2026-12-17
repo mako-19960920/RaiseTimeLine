@@ -10,6 +10,7 @@ import Typography from '@mui/material/Typography';
 
 import { getErrorMessage } from '@/api/axios';
 import { deletePost, fetchTimeline } from '@/api/posts';
+import type { LikeState } from '@/api/likes';
 import type { Post } from '@/api/posts';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import PostCard from '@/components/PostCard';
@@ -70,6 +71,10 @@ export default function TimelinePage() {
     void load();
   };
 
+  const handleLikeChange = (id: number, state: LikeState) => {
+    setPosts((before) => before.map((post) => (post.id === id ? { ...post, ...state } : post)));
+  };
+
   const handleUpdated = (updated: Post) => {
     setPosts((before) => before.map((post) => (post.id === updated.id ? updated : post)));
     closeModal();
@@ -99,6 +104,7 @@ export default function TimelinePage() {
           key={post.id}
           post={post}
           mine={post.user.id === user?.id}
+          onLikeChange={(state) => handleLikeChange(post.id, state)}
           onEdit={() => setModal({ type: 'edit', post })}
           onDelete={() => setModal({ type: 'delete', post })}
         />

@@ -44,8 +44,8 @@ public class PostController {
 	}
 
 	@GetMapping("/{id}")
-	public PostResponse get(@PathVariable Long id) {
-		return postService.get(id);
+	public PostResponse get(@AuthenticationPrincipal Long userId, @PathVariable Long id) {
+		return postService.get(userId, id);
 	}
 
 	@PutMapping(path = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
