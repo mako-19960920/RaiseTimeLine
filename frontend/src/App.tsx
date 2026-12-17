@@ -12,6 +12,7 @@ import ProfileEditPage from '@/pages/ProfileEditPage';
 import ProfilePage from '@/pages/ProfilePage';
 import RegisterPage from '@/pages/RegisterPage';
 import TimelinePage from '@/pages/TimelinePage';
+import UserSearchPage from '@/pages/UserSearchPage';
 
 /** URL と画面の対応 */
 export default function App() {
@@ -34,6 +35,7 @@ export default function App() {
             <Route path="/users/:username/following" element={<FollowListPage tab="following" />} />
             <Route path="/users/:username/followers" element={<FollowListPage tab="followers" />} />
             <Route path="/profile/edit" element={<ProfileEditPage />} />
+            <Route path="/search" element={<UserSearchPage />} />
           </Route>
 
           {/* 無い URL を開いたときは、タイムラインへ移る（ログインしていなければ、そこからログイン画面へ移る） */}
