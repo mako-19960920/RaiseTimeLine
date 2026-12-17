@@ -21,5 +21,6 @@ public interface TimelineMapper {
 			ORDER BY p.id DESC
 			LIMIT #{limit}
 			""")
-	List<PostWithUser> findAll(@Param("beforeId") long beforeId, @Param("limit") int limit);
+	List<PostWithUser> findAll(@Param("viewerId") Long viewerId, @Param("beforeId") long beforeId,
+			@Param("limit") int limit);
 }

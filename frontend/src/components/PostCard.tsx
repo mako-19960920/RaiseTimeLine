@@ -4,9 +4,10 @@ import { Link as RouterLink, useNavigate } from 'react-router';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import Link from '@mui/material/Link';
-import Stack from '@mui/material/Stack';
 
+import type { LikeState } from '@/api/likes';
 import type { Post } from '@/api/posts';
+import PostActions from '@/components/PostActions';
 import PostBody from '@/components/PostBody';
 import PostHeader from '@/components/PostHeader';
 import { formatDate } from '@/utils/format';
@@ -15,15 +16,16 @@ type Props = {
   post: Post;
   /** 自分の投稿か（編集・削除のボタンを出す） */
   mine: boolean;
+  onLikeChange: (state: LikeState) => void;
   onEdit: () => void;
   onDelete: () => void;
 };
 
 /**
  * タイムラインの投稿カード（画面設計書 2.4）。押すと投稿詳細画面へ移る。
- * いいね・コメントのボタンと、プロフィール画面への移動は、それぞれの機能を作るときに足す。
+ * コメントのボタンと、プロフィール画面への移動は、それぞれの機能を作るときに足す。
  */
-export default function PostCard({ post, mine, onEdit, onDelete }: Props) {
+export default function PostCard({ post, mine, onLikeChange, onEdit, onDelete }: Props) {
   const navigate = useNavigate();
   const detailPath = `/posts/${post.id}`;
 
@@ -57,16 +59,18 @@ export default function PostCard({ post, mine, onEdit, onDelete }: Props) {
 
       <PostBody post={post} />
 
-      {mine && (
-        <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-          <Button size="small" variant="outlined" onClick={onEdit}>
-            編集
-          </Button>
-          <Button size="small" variant="outlined" color="error" onClick={onDelete}>
-            削除
-          </Button>
-        </Stack>
-      )}
+      <PostActions post={post} onLikeChange={onLikeChange}>
+        {mine && (
+          <>
+            <Button size="small" variant="outlined" onClick={onEdit}>
+              編集
+            </Button>
+            <Button size="small" variant="outlined" color="error" onClick={onDelete}>
+              削除
+            </Button>
+          </>
+        )}
+      </PostActions>
     </Card>
   );
 }
