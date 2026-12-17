@@ -55,6 +55,7 @@ RaiseTimeLine/
 │       │   ├── like/            # いいね（controller・dto・repository・service）
 │       │   ├── profile/         # プロフィール（controller・dto・repository・service）
 │       │   ├── follow/          # フォロー（controller・dto・repository・service）
+│       │   ├── search/          # ユーザー検索（controller・repository・service）
 │       │   ├── common/exception/  # エラーの応答
 │       │   ├── common/storage/  # 画像の保存
 │       │   ├── common/dto/、common/validation/  # 書いた人の情報と、文字数の数え方
@@ -94,7 +95,7 @@ RaiseTimeLine/
 └── README.md          # このファイル
 ```
 
-> 今は実装を始めたところで、設計書（`docs/`）、HTML・CSS・JavaScript だけで作ったプロトタイプ（`prototype/`）、バックエンド（`backend/`）、画面（`frontend/`）、PostgreSQL を動かす `docker-compose.yml` があります。画面から使えるのは、ユーザー登録・ログイン・ログアウトと、投稿（作成・表示・編集・削除）、タイムライン（全体・フォロー中）、いいね（投稿・コメント）、コメント・返信、プロフィール・フォローまでです。ユーザー検索は、これから作ります。`terraform/` は、これから足す予定で、今はまだありません。下の「API」などには、まだ作っていない**予定**のものも入っています。
+> 今は、設計書（`docs/`）、HTML・CSS・JavaScript だけで作ったプロトタイプ（`prototype/`）、バックエンド（`backend/`）、画面（`frontend/`）、PostgreSQL を動かす `docker-compose.yml` があり、下の「できること」のすべての機能が、自分の PC で動きます。`terraform/` は、AWS の構成を作るときに足す予定で、今はまだありません。
 
 ## 目次
 
@@ -358,8 +359,8 @@ TaskManagement（5433 / 8080 / 5173）と同時に動かせるよう、別の番
 | フォロー | DELETE | `/api/users/{username}/follow` | フォローを解除する |
 | フォロー | GET | `/api/users/{username}/following` | フォロー一覧 |
 | フォロー | GET | `/api/users/{username}/followers` | フォロワー一覧 |
-| 検索 | GET | `/api/search/users?q=検索語` | ユーザー検索 |
-| 検索 | GET | `/api/recommended-users` | おすすめユーザー |
+| 検索 | GET | `/api/search/users?q=検索語` | ユーザー検索（ユーザー名か表示名の部分一致） |
+| 検索 | GET | `/api/recommended-users` | おすすめユーザー（自分とフォロー済みを除いて、登録が新しい順に10人） |
 
 エラーのときは、次の形で理由を返します。画面は `message` をそのまま表示します。
 

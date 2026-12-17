@@ -70,3 +70,15 @@ export async function fetchFollowList(username: string, tab: FollowTab): Promise
   const response = await api.get<UserCard[]>(`/users/${username}/${tab}`);
   return response.data;
 }
+
+/** ユーザー名か表示名の部分一致で探す（自分も含む） */
+export async function searchUsers(query: string): Promise<UserCard[]> {
+  const response = await api.get<UserCard[]>('/search/users', { params: { q: query } });
+  return response.data;
+}
+
+/** おすすめユーザー（自分とフォロー済みを除いて、登録が新しい順に10人） */
+export async function fetchRecommendedUsers(): Promise<UserCard[]> {
+  const response = await api.get<UserCard[]>('/recommended-users');
+  return response.data;
+}

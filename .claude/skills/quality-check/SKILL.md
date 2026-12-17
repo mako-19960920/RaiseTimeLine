@@ -7,7 +7,7 @@ description: RaiseTimeLine（X のようなタイムライン型 SNS）の品質
 
 設計書やコードを変えたあとに、コマンドと、ファイルを読んで確かめるレビューで品質を確かめて報告する。
 
-今は実装を始めたところで、`docs/`・`README.md`・`backend/`・`frontend/` がある。`terraform/` は、できてから対象にする。
+今は `docs/`・`README.md`・`backend/`・`frontend/` がある。`terraform/` は、できてから対象にする。
 
 ## 守ること（理由つき）
 
