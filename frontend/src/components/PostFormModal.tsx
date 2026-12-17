@@ -146,7 +146,14 @@ export default function PostFormModal({ post, onSaved, onClose }: Props) {
           <Button variant="outlined" disabled={submitting} onClick={() => fileInput.current?.click()}>
             {previewUrl ? '画像を変更' : '画像添付'}
           </Button>
-          <input ref={fileInput} type="file" accept={IMAGE_TYPES.join(',')} hidden onChange={handleFileChange} />
+          <input
+            ref={fileInput}
+            type="file"
+            name="image"
+            accept={IMAGE_TYPES.join(',')}
+            hidden
+            onChange={handleFileChange}
+          />
           <Button type="submit" variant="contained" disabled={submitting}>
             {post ? '保存する' : '投稿する'}
           </Button>
