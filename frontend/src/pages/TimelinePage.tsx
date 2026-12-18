@@ -14,6 +14,7 @@ import PostFormModal from '@/components/PostFormModal';
 import PostList from '@/components/PostList';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePostList } from '@/hooks/usePostList';
+import { useTimelineSocket } from '@/hooks/useTimelineSocket';
 
 const EMPTY_MESSAGES: Record<TimelineTab, string> = {
   all: 'まだ投稿がありません',
@@ -23,7 +24,10 @@ const EMPTY_MESSAGES: Record<TimelineTab, string> = {
 /** 今開いているモーダル。1つも開いていなければ null */
 type Modal = { type: 'create' } | { type: 'edit' | 'delete'; post: Post };
 
-/** タイムライン画面（画面設計書 2.4）。投稿を新しい順に表示する。「全体」と「フォロー中」をタブで切り替える */
+/**
+ * タイムライン画面（画面設計書 2.4）。投稿を新しい順に表示する。「全体」と「フォロー中」をタブで切り替える。
+ * 新しい投稿は、読み込み直さなくても一番上に出る（WebSocket）。下までスクロールすると、続きを読む（PostList）
+ */
 export default function TimelinePage() {
   const { user } = useAuth();
   // 選んだタブは URL に入れる（/?tab=following）。投稿詳細などから戻ったときも、同じタブが開く
@@ -31,6 +35,8 @@ export default function TimelinePage() {
   const tab: TimelineTab = searchParams.get('tab') === 'following' ? 'following' : 'all';
   const list = usePostList(useCallback((beforeId?: number) => fetchTimeline(tab, beforeId), [tab]));
   const [modal, setModal] = useState<Modal | null>(null);
+  // だれかが投稿したら、読み込み直さなくても一番上に出す（WebSocket）
+  useTimelineSocket(list.addNewer);
 
   const closeModal = () => setModal(null);
 
@@ -50,8 +56,6 @@ export default function TimelinePage() {
     await deletePost(target.id);
     list.remove(target.id);
     closeModal();
-    // 表示していた投稿が全部無くなっても、続きがあれば読み直す
-    if (list.posts.length === 1 && list.hasMore) void list.load();
   };
 
   return (

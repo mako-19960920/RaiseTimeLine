@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -19,9 +21,34 @@ type Props = {
   onDelete?: (post: Post) => void;
 };
 
-/** 投稿カードの一覧と、読み込み中・エラー・「もっと見る」の表示（タイムラインとプロフィール画面で共通） */
+/** 続きを読み始める、一覧の下の端からの距離。下に着く少し前から読み始め、待たずに続きが見られるようにする */
+const LOAD_AHEAD = '200px';
+
+/**
+ * 投稿カードの一覧と、読み込み中・エラーの表示（タイムラインとプロフィール画面で共通）。
+ * 無限スクロール：一覧の下に目印を置き、目印が画面に入ったら（IntersectionObserver）、続きを読み込む（タイムライン機能定義書 2.3）
+ */
 export default function PostList({ list, emptyMessage, isEditable, onEdit, onDelete }: Props) {
   const { posts, hasMore, loading, error, load, update } = list;
+  const sentinel = useRef<HTMLDivElement>(null);
+  const lastId = posts.at(-1)?.id;
+  // 読み込み中とエラーのときは、見張らない（同じ続きを重ねて読まないため。エラーのときは「再読み込み」で読む）
+  const canLoadMore = hasMore && !loading && !error;
+
+  useEffect(() => {
+    const target = sentinel.current;
+    if (!canLoadMore || !target) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) void load(lastId);
+      },
+      { rootMargin: `0px 0px ${LOAD_AHEAD} 0px` },
+    );
+    // 読み終えても目印がまだ画面の中にあれば（1ページが短いとき）、すぐにまた続きを読む
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [canLoadMore, lastId, load]);
+
   return (
     <Stack spacing={2}>
       {posts.map((post) => (
@@ -57,13 +84,7 @@ export default function PostList({ list, emptyMessage, isEditable, onEdit, onDel
           {emptyMessage}
         </Typography>
       )}
-      {!loading && !error && hasMore && (
-        <Box sx={{ textAlign: 'center' }}>
-          <Button variant="outlined" onClick={() => void load(posts.at(-1)?.id)}>
-            もっと見る
-          </Button>
-        </Box>
-      )}
+      {canLoadMore && <Box ref={sentinel} aria-hidden sx={{ height: 1 }} />}
     </Stack>
   );
 }
