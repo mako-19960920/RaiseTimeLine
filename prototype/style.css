@@ -375,8 +375,8 @@ textarea {
   border-bottom-color: var(--primary);
 }
 
-.more-wrap {
-  text-align: center;
+.more-sentinel {
+  height: 1px;
 }
 
 /* ===== アイコン ===== */

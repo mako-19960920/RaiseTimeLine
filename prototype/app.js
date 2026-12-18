@@ -597,7 +597,7 @@ function renderTimeline(params, { fresh }) {
   } else {
     list.replaceChildren(...posts.slice(0, state.timelineLimit).map((p) => postCard(p, { menu: true })));
   }
-  // 20件より多いときだけ「もっと見る」を出す
+  // 20件より多いときだけ、無限スクロールの目印を出す（見えたら続きを出す）
   $('timeline-more').hidden = posts.length <= state.timelineLimit;
 }
 
@@ -935,10 +935,16 @@ function setup() {
     state.timelineLimit = PAGE_SIZE;
     refresh();
   }));
-  $('timeline-more').addEventListener('click', () => {
+  // 無限スクロール：一覧の下の目印が画面に入ったら（下に着く200px手前から）、続きの20件を出す。
+  // 出したあとも目印がまだ見えていれば、続けて出すよう、見張り直す。リアルタイム表示はサーバーが無いので作らない
+  const moreObserver = new IntersectionObserver((entries) => {
+    if (!entries.some((entry) => entry.isIntersecting) || $('timeline-more').hidden) return;
     state.timelineLimit += PAGE_SIZE;
     refresh();
-  });
+    moreObserver.unobserve($('timeline-more'));
+    moreObserver.observe($('timeline-more'));
+  }, { rootMargin: '0px 0px 200px 0px' });
+  moreObserver.observe($('timeline-more'));
   $('open-post-modal').addEventListener('click', () => openPostModal('create'));
 
   // 投稿作成/編集モーダル
