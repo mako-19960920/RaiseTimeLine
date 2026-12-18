@@ -1,5 +1,6 @@
 package com.raisetimeline.post.service;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import com.raisetimeline.auth.repository.UserMapper;
@@ -12,6 +13,7 @@ import com.raisetimeline.common.storage.ImageType;
 import com.raisetimeline.entity.Post;
 import com.raisetimeline.post.dto.PostRequest;
 import com.raisetimeline.post.dto.PostResponse;
+import com.raisetimeline.post.event.PostCreatedEvent;
 import com.raisetimeline.post.repository.PostMapper;
 import com.raisetimeline.post.repository.PostWithUser;
 
@@ -37,11 +39,14 @@ public class PostService {
 	private final PostMapper postMapper;
 	private final UserMapper userMapper;
 	private final ImageStorage imageStorage;
+	private final ApplicationEventPublisher eventPublisher;
 
-	public PostService(PostMapper postMapper, UserMapper userMapper, ImageStorage imageStorage) {
+	public PostService(PostMapper postMapper, UserMapper userMapper, ImageStorage imageStorage,
+			ApplicationEventPublisher eventPublisher) {
 		this.postMapper = postMapper;
 		this.userMapper = userMapper;
 		this.imageStorage = imageStorage;
+		this.eventPublisher = eventPublisher;
 	}
 
 	/** 投稿する */
@@ -61,6 +66,8 @@ public class PostService {
 			imageStorage.delete(imageUrl);
 			throw new SaveFailedException(SAVE_FAILED, e);
 		}
+		// タイムラインを開いている画面へ、新しい投稿を知らせる（TimelineWebSocketHandler）
+		eventPublisher.publishEvent(new PostCreatedEvent(post.getId(), userId));
 		return get(userId, post.getId());
 	}
 

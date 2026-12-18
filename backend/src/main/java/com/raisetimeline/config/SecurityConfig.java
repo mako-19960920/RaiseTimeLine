@@ -32,6 +32,8 @@ import com.raisetimeline.common.storage.LocalImageStorage;
  * ログイン（認証）と、API を呼べるか（認可）の設定（Spring Security）。
  * - ユーザー登録・ログイン・トークンの更新・ログアウトは、アクセストークンが無くても呼べる。ほかの API はログインが必要（要件定義書 3.5）
  * - 画像（/images/）は、ログインしなくても読める。ブラウザの <img> は JWT を送れないため（ファイル名は推測できないランダムな名前）
+ * - タイムラインの WebSocket（/api/ws/timeline）は、つなぐところまでは通す。ブラウザの WebSocket は Authorization ヘッダーを
+ *   付けられないので、ログインは、つないだあとの最初のメッセージで確かめる（TimelineWebSocketHandler）
  * - ログインの状態はサーバーに持たない（STATELESS）。毎回、JWT で確かめる
  * - Spring Security の CSRF 対策は使わない。ふつうの API は、JWT を Authorization ヘッダーで送るので、CSRF の攻撃が成り立たない。
  *   Cookie を使うトークンの更新とログアウトは、Cookie を SameSite=Strict にして、ほかのサイトからは送られないようにして防ぐ（RefreshTokenCookie）
@@ -58,6 +60,7 @@ public class SecurityConfig {
 						.requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login",
 								"/api/auth/refresh", "/api/auth/logout").permitAll()
 						.requestMatchers(HttpMethod.GET, LocalImageStorage.URL_PREFIX + "**").permitAll()
+						.requestMatchers(HttpMethod.GET, WebSocketConfig.TIMELINE_PATH).permitAll()
 						// Spring がエラーの応答を作るときの内部のパス
 						.requestMatchers("/error").permitAll()
 						.anyRequest().authenticated())

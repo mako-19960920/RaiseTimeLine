@@ -39,6 +39,9 @@ app:
   cors:
     # API を呼んでよい画面の URL（開発中の Vite）
     allowed-origins: http://localhost:5174
+  websocket:
+    # タイムラインの WebSocket で、つないでからログイン（アクセストークン）を送ってもらうまで待つ時間。過ぎたら切る
+    auth-timeout: 5s
   image:
     # 画像を置くフォルダ（backend/uploads。Git の対象外）。AWS を使い始めるまでは、S3 の代わりにここへ置く
     upload-dir: uploads
