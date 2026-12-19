@@ -28,8 +28,6 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-webmvc")
 	implementation("org.springframework.boot:spring-boot-starter-security")
 	implementation("org.springframework.boot:spring-boot-starter-validation")
-	// 新しい投稿を、タイムラインを開いている画面へすぐに知らせる（WebSocket）
-	implementation("org.springframework.boot:spring-boot-starter-websocket")
 	// テーブルの作成と変更を、番号付きの SQL（src/main/resources/db/migration）で管理する
 	implementation("org.springframework.boot:spring-boot-starter-flyway")
 	// DB アクセス。SQL は Mapper のアノテーション（@Select・@Insert など）に書く
