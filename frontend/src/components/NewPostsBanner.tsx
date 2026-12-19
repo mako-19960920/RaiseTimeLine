@@ -30,7 +30,7 @@ export default function NewPostsBanner({ count, onClick }: Props) {
     >
       {count > 0 && (
         <Button variant="contained" size="small" onClick={onClick} sx={{ borderRadius: 999, boxShadow: 3 }}>
-          ↑ {count}件の新しい投稿があります
+          {count}件の新しい投稿があります
         </Button>
       )}
     </Box>

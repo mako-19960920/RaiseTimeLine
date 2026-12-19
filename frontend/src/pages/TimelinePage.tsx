@@ -26,14 +26,14 @@ type Modal = { type: 'create' } | { type: 'edit' | 'delete'; post: Post };
 
 /**
  * タイムライン画面（画面設計書 2.4）。投稿を新しい順に表示する。「全体」と「フォロー中」をタブで切り替える。
- * 下までスクロールすると、続きを読む（PostList）。新しい投稿があると、30秒ごとの確認で「N件の新しい投稿があります」が出る（useTimeline）
+ * 下までスクロールすると、続きを読む（無限スクロール）。新しい投稿があると、30秒ごとの確認で「N件の新しい投稿があります」が出る（useTimeline）
  */
 export default function TimelinePage() {
   const { user } = useAuth();
   // 選んだタブは URL に入れる（/?tab=following）。投稿詳細などから戻ったときも、同じタブが開く
   const [searchParams, setSearchParams] = useSearchParams();
   const tab: TimelineTab = searchParams.get('tab') === 'following' ? 'following' : 'all';
-  const { list, newPostCount, showLatest } = useTimeline(tab);
+  const { list, sentinelRef, newPostCount, showLatest } = useTimeline(tab);
   const [modal, setModal] = useState<Modal | null>(null);
 
   const closeModal = () => setModal(null);
@@ -75,6 +75,7 @@ export default function TimelinePage() {
 
       <PostList
         list={list}
+        sentinelRef={sentinelRef}
         emptyMessage={EMPTY_MESSAGES[tab]}
         isEditable={(post) => post.user.id === user?.id}
         onEdit={(post) => setModal({ type: 'edit', post })}
