@@ -117,12 +117,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 	@Override
 	protected ResponseEntity<Object> handleExceptionInternal(Exception e, Object body, HttpHeaders headers,
 			HttpStatusCode status, WebRequest request) {
-		String message = switch (status.value()) {
-		case 404 -> "見つかりません";
-		case 405 -> "この操作はできません";
-		default -> status.is4xxClientError() ? "リクエストが正しくありません" : "サーバーでエラーが起きました。時間をおいてもう一度お試しください";
-		};
-		return new ResponseEntity<>(new ErrorResponse(status.value(), message), headers, status);
+		return new ResponseEntity<>(ErrorResponse.of(status), headers, status);
 	}
 
 	private static ResponseEntity<ErrorResponse> error(HttpStatus status, String message) {
