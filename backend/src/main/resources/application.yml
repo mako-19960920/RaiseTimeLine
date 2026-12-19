@@ -7,6 +7,10 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5434/raisetimeline}
     username: ${DB_USERNAME:raisetimeline}
     password: ${DB_PASSWORD}
+    hikari:
+      # DB につなぐのを待つ時間（ミリ秒）。標準の30秒だと、DB が止まったときに、エラーが返るまで画面が30秒止まるため、5秒にする
+      # ふつうは一瞬でつながるので、DB が動いているときの速さは変わらない
+      connection-timeout: 5000
   # 起動するたびに、src/main/resources/db/migration の V1、V2 … のうち、まだ流していないものを流す
   flyway:
     enabled: true
