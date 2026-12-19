@@ -14,8 +14,6 @@ export type PostListState = {
   error: { message: string; beforeId?: number } | null;
   /** beforeId があれば続きを読んで下に足し、無ければ最新から読み直す */
   load: (beforeId?: number) => Promise<void>;
-  /** 最新の投稿を読み、今の一覧に無い新しい投稿だけを上に足す（新しい投稿の知らせが来たとき） */
-  addNewer: () => Promise<void>;
   /** 一覧の中の投稿を1件だけ変える（編集・いいねのあと） */
   update: (id: number, changes: Partial<Post>) => void;
   remove: (id: number) => void;
@@ -32,11 +30,6 @@ export function usePostList(fetchPage: (beforeId?: number) => Promise<PostPage>)
   const [error, setError] = useState<PostListState['error']>(null);
   // 最後に始めた読み込みの番号。前の読み込みの結果が遅れて届いたときに、捨てるために使う
   const lastLoad = useRef(0);
-  // 今表示している投稿（addNewer で、一覧が空かを知るため）
-  const shown = useRef<Post[]>([]);
-  useEffect(() => {
-    shown.current = posts;
-  }, [posts]);
 
   const load = useCallback(
     async (beforeId?: number) => {
@@ -68,26 +61,6 @@ export function usePostList(fetchPage: (beforeId?: number) => Promise<PostPage>)
     };
   }, [load]);
 
-  const addNewer = useCallback(async () => {
-    const current = lastLoad.current;
-    let page: PostPage;
-    try {
-      page = await fetchPage();
-    } catch {
-      // 読めなくても、今の一覧はそのまま見られるようにする（次の知らせや、つなぎ直したときに、また読む）
-      return;
-    }
-    // 待っている間に読み直し（タブの切り替えなど）が始まっていたら、そちらに任せる
-    if (current !== lastLoad.current) return;
-    // 一覧が空だったときは、続きがあるかも新しくする
-    if (shown.current.length === 0) setHasMore(page.hasMore);
-    setPosts((before) => {
-      const top = before[0]?.id ?? 0;
-      const newer = page.posts.filter((post) => post.id > top);
-      return newer.length > 0 ? [...newer, ...before] : before;
-    });
-  }, [fetchPage]);
-
   const update = useCallback((id: number, changes: Partial<Post>) => {
     setPosts((before) => before.map((post) => (post.id === id ? { ...post, ...changes } : post)));
   }, []);
@@ -96,5 +69,5 @@ export function usePostList(fetchPage: (beforeId?: number) => Promise<PostPage>)
     setPosts((before) => before.filter((post) => post.id !== id));
   }, []);
 
-  return { posts, hasMore, loading, error, load, addNewer, update, remove };
+  return { posts, hasMore, loading, error, load, update, remove };
 }

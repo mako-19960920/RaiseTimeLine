@@ -50,6 +50,15 @@ export async function fetchTimeline(tab: TimelineTab, beforeId?: number): Promis
   return response.data;
 }
 
+/**
+ * since より後に投稿された数（タイムラインの「N件の新しい投稿があります」）。
+ * since は、画面に出ている一番新しい投稿の createdAt。無ければ（投稿が1つも出ていなければ）、すべての投稿を数える
+ */
+export async function fetchNewPostCount(tab: TimelineTab, since?: string): Promise<number> {
+  const response = await api.get<{ count: number }>('/posts/new-count', { params: { since, tab } });
+  return response.data.count;
+}
+
 export async function fetchPost(id: string): Promise<Post> {
   const response = await api.get<Post>(`/posts/${id}`);
   return response.data;
