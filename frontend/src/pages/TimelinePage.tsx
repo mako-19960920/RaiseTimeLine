@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 
 import Button from '@mui/material/Button';
@@ -7,13 +7,14 @@ import Stack from '@mui/material/Stack';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 
-import { deletePost, fetchTimeline } from '@/api/posts';
+import { deletePost } from '@/api/posts';
 import type { Post, TimelineTab } from '@/api/posts';
 import ConfirmDialog from '@/components/ConfirmDialog';
+import NewPostsBanner from '@/components/NewPostsBanner';
 import PostFormModal from '@/components/PostFormModal';
 import PostList from '@/components/PostList';
 import { useAuth } from '@/contexts/AuthContext';
-import { usePostList } from '@/hooks/usePostList';
+import { useTimeline } from '@/hooks/useTimeline';
 
 const EMPTY_MESSAGES: Record<TimelineTab, string> = {
   all: 'まだ投稿がありません',
@@ -23,13 +24,16 @@ const EMPTY_MESSAGES: Record<TimelineTab, string> = {
 /** 今開いているモーダル。1つも開いていなければ null */
 type Modal = { type: 'create' } | { type: 'edit' | 'delete'; post: Post };
 
-/** タイムライン画面（画面設計書 2.4）。投稿を新しい順に表示する。「全体」と「フォロー中」をタブで切り替える */
+/**
+ * タイムライン画面（画面設計書 2.4）。投稿を新しい順に表示する。「全体」と「フォロー中」をタブで切り替える。
+ * 下までスクロールすると、続きを読む（無限スクロール）。新しい投稿があると、30秒ごとの確認で「N件の新しい投稿があります」が出る（useTimeline）
+ */
 export default function TimelinePage() {
   const { user } = useAuth();
   // 選んだタブは URL に入れる（/?tab=following）。投稿詳細などから戻ったときも、同じタブが開く
   const [searchParams, setSearchParams] = useSearchParams();
   const tab: TimelineTab = searchParams.get('tab') === 'following' ? 'following' : 'all';
-  const list = usePostList(useCallback((beforeId?: number) => fetchTimeline(tab, beforeId), [tab]));
+  const { list, sentinelRef, newPostCount, showLatest } = useTimeline(tab);
   const [modal, setModal] = useState<Modal | null>(null);
 
   const closeModal = () => setModal(null);
@@ -37,8 +41,7 @@ export default function TimelinePage() {
   /** 投稿したあとは、その間に増えたほかの人の投稿も出るよう、最新から読み直す */
   const handleCreated = () => {
     closeModal();
-    window.scrollTo(0, 0);
-    void list.load();
+    showLatest();
   };
 
   const handleUpdated = (updated: Post) => {
@@ -50,8 +53,6 @@ export default function TimelinePage() {
     await deletePost(target.id);
     list.remove(target.id);
     closeModal();
-    // 表示していた投稿が全部無くなっても、続きがあれば読み直す
-    if (list.posts.length === 1 && list.hasMore) void list.load();
   };
 
   return (
@@ -70,8 +71,11 @@ export default function TimelinePage() {
         </Button>
       </Card>
 
+      <NewPostsBanner count={newPostCount} onClick={showLatest} />
+
       <PostList
         list={list}
+        sentinelRef={sentinelRef}
         emptyMessage={EMPTY_MESSAGES[tab]}
         isEditable={(post) => post.user.id === user?.id}
         onEdit={(post) => setModal({ type: 'edit', post })}

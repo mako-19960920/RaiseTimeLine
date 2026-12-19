@@ -90,9 +90,8 @@
         <button type="button" class="btn btn-primary" id="open-post-modal">+ 投稿する</button>
       </div>
       <div id="timeline-list" class="post-list"></div>
-      <div class="more-wrap">
-        <button type="button" class="btn btn-outlined" id="timeline-more" hidden>もっと見る</button>
-      </div>
+      <!-- 無限スクロールの目印。画面に入ったら、続きの20件を出す -->
+      <div id="timeline-more" class="more-sentinel" hidden></div>
     </section>
 
     <!-- 6. 投稿詳細画面 -->

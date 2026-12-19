@@ -1,5 +1,7 @@
 package com.raisetimeline.post.repository;
 
+import java.time.LocalDateTime;
+
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
@@ -33,6 +35,19 @@ public interface PostMapper {
 	/** ID で投稿を探す。無ければ null */
 	@Select(SELECT_POST_WITH_USER + "WHERE p.id = #{id}")
 	PostWithUser findById(@Param("id") Long id, @Param("viewerId") Long viewerId);
+
+	/** since より後に投稿された、全員の投稿の数（新しい投稿のお知らせに使う） */
+	@Select("SELECT COUNT(*) FROM posts WHERE created_at > #{since}")
+	long countNewer(@Param("since") LocalDateTime since);
+
+	/** since より後に投稿された、フォローしている人と自分の投稿の数。数える範囲はフォロー中タイムライン（TimelineMapper）と同じ */
+	@Select("""
+			SELECT COUNT(*) FROM posts p
+			WHERE p.created_at > #{since}
+			  AND (p.user_id = #{viewerId}
+			       OR p.user_id IN (SELECT f.following_id FROM follows f WHERE f.follower_id = #{viewerId}))
+			""")
+	long countNewerFollowing(@Param("viewerId") Long viewerId, @Param("since") LocalDateTime since);
 
 	/** この ID の投稿があるか */
 	@Select("SELECT EXISTS (SELECT 1 FROM posts WHERE id = #{id})")

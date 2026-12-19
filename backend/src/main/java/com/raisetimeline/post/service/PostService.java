@@ -1,8 +1,11 @@
 package com.raisetimeline.post.service;
 
+import java.time.LocalDateTime;
+
 import org.springframework.stereotype.Service;
 
 import com.raisetimeline.auth.repository.UserMapper;
+import com.raisetimeline.common.exception.BadRequestException;
 import com.raisetimeline.common.exception.ForbiddenException;
 import com.raisetimeline.common.exception.ResourceNotFoundException;
 import com.raisetimeline.common.exception.SaveFailedException;
@@ -10,13 +13,14 @@ import com.raisetimeline.common.exception.UnauthorizedException;
 import com.raisetimeline.common.storage.ImageStorage;
 import com.raisetimeline.common.storage.ImageType;
 import com.raisetimeline.entity.Post;
+import com.raisetimeline.post.dto.NewPostCountResponse;
 import com.raisetimeline.post.dto.PostRequest;
 import com.raisetimeline.post.dto.PostResponse;
 import com.raisetimeline.post.repository.PostMapper;
 import com.raisetimeline.post.repository.PostWithUser;
 
 /**
- * 投稿の作成・取得・編集・削除（docs/features/post.md）。
+ * 投稿の作成・取得・編集・削除（docs/features/post.md）と、新しい投稿の数（docs/features/timeline.md）。
  *
  * 画像のファイルは、DB のようにまとめて取り消す（ロールバックする）ことができない。そこで、次の順で行う。
  * - 新しい画像は、DB に書く前に保存する。DB に書けなかったら、保存した画像を消す
@@ -30,6 +34,10 @@ public class PostService {
 	static final String NOT_OWNER = "この投稿は編集・削除できません";
 	static final String SAVE_FAILED = "投稿に失敗しました。再度お試しください";
 	static final String LOGIN_REQUIRED = "ログインしてください";
+	static final String INVALID_TAB = "tab は all か following にしてください";
+
+	/** since が無いときに使う、どの投稿よりも前の日時 */
+	private static final LocalDateTime BEGINNING = LocalDateTime.of(2000, 1, 1, 0, 0);
 
 	/** 画像を分けて置くフォルダの名前 */
 	private static final String IMAGE_FOLDER = "posts";
@@ -67,6 +75,23 @@ public class PostService {
 	/** 投稿を1件返す。userId は見ている人（いいね済みかを調べるのに使う） */
 	public PostResponse get(Long userId, Long id) {
 		return PostResponse.from(find(userId, id));
+	}
+
+	/**
+	 * since より後に投稿された数を返す（タイムライン機能定義書 2.3 の、新しい投稿のお知らせ）。
+	 *
+	 * @param userId 見ている人（フォロー中タイムラインの範囲を決めるのに使う）
+	 * @param since 画面に出ている一番新しい投稿の日時。null なら（画面に投稿が1つも無いとき）、すべての投稿を数える
+	 * @param tab all（全体タイムライン）か following（フォロー中タイムライン）
+	 */
+	public NewPostCountResponse countNew(Long userId, LocalDateTime since, String tab) {
+		LocalDateTime from = since == null ? BEGINNING : since;
+		long count = switch (tab) {
+			case "all" -> postMapper.countNewer(from);
+			case "following" -> postMapper.countNewerFollowing(userId, from);
+			default -> throw new BadRequestException(INVALID_TAB);
+		};
+		return new NewPostCountResponse(count);
 	}
 
 	/** 自分の投稿を編集する。画像は、新しい画像があれば差し替え、「外す」なら無しにし、どちらでもなければそのまま残す */
