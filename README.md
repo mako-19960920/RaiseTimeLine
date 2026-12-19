@@ -8,7 +8,7 @@ X/Twitter風のテキストベースSNS Webアプリケーション。
 - ユーザー登録・ログイン（JWT認証。アクセストークン＋リフレッシュトークン）
 - テキスト投稿（280文字制限）・画像添付（AWS S3）
 - 投稿の編集・削除
-- タイムライン表示（全体 / フォロー中のタブ切替。新しい投稿はリアルタイムで表示、無限スクロール）
+- タイムライン表示（全体 / フォロー中のタブ切替。無限スクロール、新しい投稿のお知らせ）
 - いいね・コメント（数の表示付き）
 - ユーザープロフィール（アイコン・自己紹介）
 - フォロー / フォロワー機能
@@ -42,15 +42,15 @@ RaiseTimeLine/
 │       ├── pages/               # 画面
 │       ├── components/          # ヘッダーなど、画面で共通の部品
 │       ├── contexts/            # ログインの状態と、エラーの表示
-│       ├── hooks/               # 投稿の一覧の読み込み、タイムラインの WebSocket など、画面で共通の処理
+│       ├── hooks/               # 投稿の一覧の読み込み、新しい投稿のお知らせなど、画面で共通の処理
 │       ├── api/                 # API の呼び出し
 │       └── utils/               # 入力チェック、localStorage への保存、トークンの更新の順番待ち、コメントの並べ替え
 ├── backend/           # バックエンド (Spring Boot)
 │   └── src/main/
 │       ├── java/com/raisetimeline/
 │       │   ├── auth/            # 認証（controller・dto・repository・security・service）
-│       │   ├── post/            # 投稿（controller・dto・event・repository・service）
-│       │   ├── timeline/        # タイムライン（controller・dto・repository・service・websocket）
+│       │   ├── post/            # 投稿（controller・dto・repository・service）
+│       │   ├── timeline/        # タイムライン（controller・dto・repository・service）
 │       │   ├── comment/         # コメント（controller・dto・repository・service）
 │       │   ├── like/            # いいね（controller・dto・repository・service）
 │       │   ├── profile/         # プロフィール（controller・dto・repository・service）
@@ -59,7 +59,7 @@ RaiseTimeLine/
 │       │   ├── common/exception/  # エラーの応答
 │       │   ├── common/storage/  # 画像の保存
 │       │   ├── common/dto/、common/validation/  # 書いた人の情報と、文字数の数え方
-│       │   ├── config/          # Spring Security、WebSocket、画像を表示するための設定
+│       │   ├── config/          # Spring Security と、画像を表示するための設定
 │       │   └── entity/          # テーブルの1行を表すクラス
 │       └── resources/           # application.yml と、テーブルの作成（db/migration/）
 ├── terraform/         # インフラ構成 (AWS / Terraform)
@@ -119,7 +119,7 @@ RaiseTimeLine/
 | 機能 | 内容 | 機能定義書 |
 | --- | --- | --- |
 | ユーザー登録・ログイン | メールアドレス・パスワード・ユーザー名で登録し、メールアドレスとパスワードでログインする。ログイン状態は、アクセストークン（JWT、有効期限15分）とリフレッシュトークン（有効期限7日）で管理する | [authentication.md](docs/features/authentication.md) |
-| タイムライン | 「全体」と「フォロー中」の2種類をタブで切り替える。新しい順に並べ、下までスクロールすると続きを読み込む（無限スクロール）。ほかの人の投稿も、読み込み直さずに一番上に出る（WebSocket） | [timeline.md](docs/features/timeline.md) |
+| タイムライン | 「全体」と「フォロー中」の2種類をタブで切り替える。新しい順に並べ、下までスクロールすると続きを読み込む（無限スクロール）。30秒ごとに新しい投稿があるかを確かめ、あれば「N件の新しい投稿があります」を出す（押すと最新を読み込む） | [timeline.md](docs/features/timeline.md) |
 | 投稿 | 本文（1〜280文字、必須）と画像1枚（JPG・PNG、5MB まで、付けなくてもよい）を投稿する。自分の投稿は、タイムラインから編集・削除できる | [post.md](docs/features/post.md) |
 | コメント | 投稿にコメントする。コメントへの返信もでき、返信への返信もできる（段数の制限なし）。コメント数は返信を含めて数える | [comment.md](docs/features/comment.md) |
 | いいね | 投稿とコメント（返信を含む）にいいねする。もう一度押すと取り消す。1人1投稿（1コメント）1回まで。自分の投稿・コメントにもいいねできる | [like.md](docs/features/like.md) |
@@ -221,7 +221,7 @@ flowchart LR
    - **アクセストークン**（JWT、15分）：画面がブラウザの `localStorage` に保存し、そのあとの API に `Authorization: Bearer <アクセストークン>` を付けて送る
    - **リフレッシュトークン**（7日）：ブラウザが HttpOnly Cookie に保存する。画面のプログラムからは読めない
 5. アクセストークンが切れて API が 401 を返すと、画面は `/api/auth/refresh` を呼んで両方のトークンを新しくし、元の API を呼び直す。利用者はログインしたままになる。リフレッシュトークンも切れていれば、ログイン画面へ移る
-6. タイムライン画面は、WebSocket（`/api/ws/timeline`）で API とつながったままにする。だれかが投稿すると、API が「新しい投稿があった」と知らせ、画面はタイムラインの最新を読み直して、まだ出ていない投稿を一番上に足す
+6. タイムライン画面は、30秒ごとに `/api/posts/new-count` で、表示している一番新しい投稿より後の投稿の数を聞く（ポーリング）。1件以上あれば「N件の新しい投稿があります」を出し、押されたら最新を読み直す。勝手に一覧へ足さないので、読んでいる途中で表示がずれない
 
 画像は `/images/...` の URL で表示します。ブラウザの `<img>` は JWT を送れないので、この URL だけはログインしなくても読めます。そのため、ファイル名は推測できないランダムな名前にしています。
 
@@ -342,8 +342,8 @@ TaskManagement（5433 / 8080 / 5173）と同時に動かせるよう、別の番
 | 認証 | GET | `/api/auth/me` | ログイン中の自分の情報 |
 | タイムライン | GET | `/api/timeline/all` | 全体タイムライン。新しい順に20件ずつ返す。続きは `?beforeId=最後の投稿のID` を付けて呼ぶ |
 | タイムライン | GET | `/api/timeline/following` | フォロー中タイムライン（自分の投稿も含む）。20件ずつで、続きの読み方は全体と同じ |
-| タイムライン | WebSocket | `/api/ws/timeline` | 新しい投稿の知らせ。つないだら、最初に `{"type":"auth","token":"アクセストークン"}` を送る（ブラウザの WebSocket はヘッダーを付けられないため）。新しい投稿があると `{"type":"post_created","postId":…,"userId":…}` が届く |
 | 投稿 | POST | `/api/posts` | 投稿する（`multipart/form-data`。`content` と、画像があれば `image`） |
+| 投稿 | GET | `/api/posts/new-count` | `?since=日時` より後に投稿された数を返す（`{"count": 3}`）。`since` は表示している一番新しい投稿の `createdAt`。`&tab=following` を付けるとフォロー中タイムラインの範囲で数える |
 | 投稿 | GET | `/api/posts/{id}` | 投稿を1件返す |
 | 投稿 | PUT | `/api/posts/{id}` | 自分の投稿を編集する（`multipart/form-data`。画像を外すときは `removeImage=true`） |
 | 投稿 | DELETE | `/api/posts/{id}` | 自分の投稿を削除する（コメントといいねも消える） |

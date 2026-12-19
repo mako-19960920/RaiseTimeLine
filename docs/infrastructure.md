@@ -91,7 +91,6 @@ HTTPS で公開するには、独自ドメインと ACM の証明書が要る。
 ### リバースプロキシ設定
 
 - `/api/*` → Spring Boot（localhost:8080）にプロキシ
-- `/api/ws/` → WebSocket（新しい投稿の知らせ）。`proxy_http_version 1.1` と、`Upgrade`・`Connection` ヘッダーを Spring Boot へ渡す（渡さないと WebSocket につながらない）。ALB はそのまま WebSocket を通す。API が30秒ごとに ping を送るので、ALB のアイドルタイムアウト（60秒）で切れない
 - `/` → React 静的ファイルを配信
 - SPA 対応：存在しないパスは `index.html` にフォールバック
 - 画像のアップロード（5MB まで）を通すため、`client_max_body_size` は 6MB にする。Spring Boot 側も、`application.yml` で `spring.servlet.multipart.max-file-size` を 5MB、`max-request-size` を 6MB にする（設定しないと 1MB までしか受け取らない）

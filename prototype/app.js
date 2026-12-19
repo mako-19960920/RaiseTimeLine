@@ -936,7 +936,7 @@ function setup() {
     refresh();
   }));
   // 無限スクロール：一覧の下の目印が画面に入ったら（下に着く200px手前から）、続きの20件を出す。
-  // 出したあとも目印がまだ見えていれば、続けて出すよう、見張り直す。リアルタイム表示はサーバーが無いので作らない
+  // 出したあとも目印がまだ見えていれば、続けて出すよう、見張り直す。新しい投稿のお知らせ（30秒ごとの確認）は、ほかの人が投稿することが無いので作らない
   const moreObserver = new IntersectionObserver((entries) => {
     if (!entries.some((entry) => entry.isIntersecting) || $('timeline-more').hidden) return;
     state.timelineLimit += PAGE_SIZE;
