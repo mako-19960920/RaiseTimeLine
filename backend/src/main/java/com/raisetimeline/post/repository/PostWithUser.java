@@ -3,7 +3,7 @@ package com.raisetimeline.post.repository;
 import com.raisetimeline.entity.Post;
 
 /**
- * 投稿と、投稿した人の情報・いいね数・コメント数を合わせたもの（PostMapper の SELECT_POST_WITH_USER の結果の1行）。
+ * 投稿と、投稿した人の情報・いいね数・コメント数を合わせたもの（PostMapper.xml の selectPostWithUser の結果の1行）。
  */
 public class PostWithUser extends Post {
 

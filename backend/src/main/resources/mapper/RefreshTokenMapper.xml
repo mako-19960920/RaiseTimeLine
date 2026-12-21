@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- refresh_tokens テーブルの SQL。書き方の決まりは UserMapper.xml と同じ -->
+<mapper namespace="com.raisetimeline.auth.repository.RefreshTokenMapper">
+
+    <insert id="insert">
+        INSERT INTO refresh_tokens (user_id, token_hash, expires_at)
+        VALUES (#{userId}, #{tokenHash}, #{expiresAt})
+    </insert>
+
+    <!-- 結果を返す DELETE なので select に書き、データを変える SQL であることを affectData で MyBatis に伝える -->
+    <select id="deleteByTokenHash" resultType="com.raisetimeline.entity.RefreshToken" affectData="true">
+        DELETE FROM refresh_tokens
+        WHERE token_hash = #{tokenHash}
+        RETURNING id, user_id, token_hash, expires_at
+    </select>
+
+    <delete id="deleteExpired">
+        DELETE FROM refresh_tokens WHERE user_id = #{userId} AND expires_at &lt;= #{now}
+    </delete>
+</mapper>

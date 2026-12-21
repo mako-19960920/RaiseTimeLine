@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- follows テーブルの SQL。書き方の決まりは UserMapper.xml と同じ -->
+<mapper namespace="com.raisetimeline.follow.repository.FollowMapper">
+
+    <insert id="insert">
+        INSERT INTO follows (follower_id, following_id) VALUES (#{followerId}, #{followingId})
+        ON CONFLICT (follower_id, following_id) DO NOTHING
+    </insert>
+
+    <delete id="delete">
+        DELETE FROM follows WHERE follower_id = #{followerId} AND following_id = #{followingId}
+    </delete>
+
+    <select id="countFollowers" resultType="int">
+        SELECT COUNT(*) FROM follows WHERE following_id = #{userId}
+    </select>
+
+    <select id="findFollowing" resultType="com.raisetimeline.entity.User">
+        SELECT u.id, u.username, u.display_name, u.bio, u.icon_image_url
+        FROM follows f
+        JOIN users u ON u.id = f.following_id
+        WHERE f.follower_id = #{userId}
+        ORDER BY f.id DESC
+    </select>
+
+    <select id="findFollowers" resultType="com.raisetimeline.entity.User">
+        SELECT u.id, u.username, u.display_name, u.bio, u.icon_image_url
+        FROM follows f
+        JOIN users u ON u.id = f.follower_id
+        WHERE f.following_id = #{userId}
+        ORDER BY f.id DESC
+    </select>
+</mapper>

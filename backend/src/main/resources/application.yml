@@ -20,8 +20,9 @@ spring:
       max-file-size: 5MB
       max-request-size: 6MB
 
-# MyBatis。SQL は Mapper のアノテーション（@Select・@Insert など）に書く
+# MyBatis。SQL は XML（src/main/resources/mapper/）に書く。Java の Mapper と1対1で、同じ名前のファイルにする
 mybatis:
+  mapper-locations: classpath:mapper/*.xml
   configuration:
     # DB の列名（display_name）と Java の名前（displayName）を自動で対応させる
     map-underscore-to-camel-case: true

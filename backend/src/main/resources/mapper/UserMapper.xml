@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+    users テーブルの SQL。Java の UserMapper と1対1で、id がメソッドの名前になる。
+    どの XML も、次の決まりで書く。
+    - SELECT * は使わず、必要な列を書く
+    - 値は #{...} で渡す（SQL に直接つながないので、SQL インジェクションを防げる）。${...} は使わない
+    - 小なり記号は、タグの始まりと区別するため &lt; と書く
+    - メールアドレスとユーザー名は、LOWER(...) で比べて、大文字小文字を区別しない（docs/database-design.md の uq_users_email_lower など）
+-->
+<mapper namespace="com.raisetimeline.auth.repository.UserMapper">
+
+    <!-- ユーザーを探す SELECT の共通部分 -->
+    <sql id="selectUser">
+        SELECT id, email, password_hash, username, display_name, bio, icon_image_url, created_at, updated_at
+        FROM users
+    </sql>
+
+    <select id="findByEmail" resultType="com.raisetimeline.entity.User">
+        <include refid="selectUser"/>
+        WHERE LOWER(email) = LOWER(#{email})
+    </select>
+
+    <select id="findById" resultType="com.raisetimeline.entity.User">
+        <include refid="selectUser"/>
+        WHERE id = #{id}
+    </select>
+
+    <select id="findByUsername" resultType="com.raisetimeline.entity.User">
+        <include refid="selectUser"/>
+        WHERE LOWER(username) = LOWER(#{username})
+    </select>
+
+    <select id="existsByEmail" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM users WHERE LOWER(email) = LOWER(#{email}))
+    </select>
+
+    <select id="existsByUsername" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM users WHERE LOWER(username) = LOWER(#{username}))
+    </select>
+
+    <!-- useGeneratedKeys：DB が付けた番号を、渡した User の id に入れる -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO users (email, password_hash, username, display_name)
+        VALUES (#{email}, #{passwordHash}, #{username}, #{displayName})
+    </insert>
+</mapper>
