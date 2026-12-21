@@ -88,7 +88,7 @@ E2E（End to End）は「端から端まで」の意味で、画面・API・DB �
 
 **境界値分析**：グループの境目の、両側の値を選ぶ。投稿テキストなら280文字と281文字、タイムラインの1回分なら20件（続きは無い）と21件（続きがある）を確かめる。
 
-**デシジョンテーブル**：条件の組み合わせと結果を表にして、抜けを防ぐ。投稿を編集したときの画像は、次のようになる。
+**デシジョンテーブル**：条件の組み合わせと結果を表にして、抜けを防ぐ。投稿を編集したときの画像は、次のようになる（`PostServiceTest` で、4つとも確かめている）。
 
 | 新しい画像を選んだ | 画像を外す | 編集したあとの画像 |
 | --- | --- | --- |
@@ -177,8 +177,8 @@ void 同じ投稿に2回いいねしても1件だけ() throws Exception {
 | テーブル | 結合 | `*TableTest` | DB の制約（文字数、重複、一緒に消えること）とインデックス |
 | SQL の回数 | 結合 | `SqlCountTest` | 件数が増えても、SQL の回数が増えないこと（N+1 問題） |
 | 設定 | 結合 | `MapperXmlTest`、`OpenApiConfigTest`、`OpenApiDisabledTest` | SQL の XML と Java がそろっていること、API 仕様書の設定 |
-| サービス | 単体 | `*ServiceTest` | 保存の失敗や、同時に操作されたときの動き（モックを使う） |
-| 部品 | 単体 | `*ImageStorageTest`、`ImageStorageConfigTest`、`RefreshTokenCookieTest` | 画像の保存と削除、保存先の切り替え、Cookie の設定 |
+| サービス | 単体 | `*ServiceTest` | サービス9クラスの処理。正常系、権限、一覧の区切り、保存の失敗、同時に操作されたときの動き（モックを使う） |
+| 部品 | 単体 | `*ImageStorageTest`、`ImageStorageConfigTest`、`RefreshTokenCookieTest`、`JwtTokenProviderTest` | 画像の保存と削除、保存先の切り替え、Cookie の設定、アクセストークンの期限と鍵 |
 
 - 結合テストは、Docker で立てた使い捨ての PostgreSQL を使う（Testcontainers）。開発用の DB には触らない
 - 本物の S3 には接続しない。`S3ImageStorageTest` は、モックで確かめる
@@ -202,7 +202,6 @@ void 同じ投稿に2回いいねしても1件だけ() throws Exception {
 
 | まだ無いもの | これからの予定 |
 | --- | --- |
-| サービス層の多くの単体テスト | 足す。JUnit と Mockito を使う |
 | 画面（フロントエンド）のテスト | 足す。Vitest と React Testing Library を使う |
 | E2E テスト | 今回は行わない |
 | GitHub での自動実行（CI）、カバレッジ（テストによって実行されたコードの割合）の計測 | 今回は行わない |
