@@ -174,13 +174,16 @@ void 同じ投稿に2回いいねしても1件だけ() throws Exception {
 | 分け方 | 種類 | クラス | 確かめること |
 | --- | --- | --- | --- |
 | API | 結合 | `*ApiTest`、`PostImageHttpTest` | API の応答と、そのあとの DB・画像の状態 |
+| コントローラー | 結合 | `PostControllerTest` | 投稿の API の入力チェック、ログインの確認、応答の形（`@WebMvcTest`。サービスはモックにし、DB は使わない） |
+| Mapper | 結合 | `TimelineMapperTest`、`FollowMapperTest` | SQL が、決めた範囲と順番でデータを読み書きすること |
 | テーブル | 結合 | `*TableTest` | DB の制約（文字数、重複、一緒に消えること）とインデックス |
 | SQL の回数 | 結合 | `SqlCountTest` | 件数が増えても、SQL の回数が増えないこと（N+1 問題） |
 | 設定 | 結合 | `MapperXmlTest`、`OpenApiConfigTest`、`OpenApiDisabledTest` | SQL の XML と Java がそろっていること、API 仕様書の設定 |
 | サービス | 単体 | `*ServiceTest` | サービス9クラスの処理。正常系、権限、一覧の区切り、保存の失敗、同時に操作されたときの動き（モックを使う） |
 | 部品 | 単体 | `*ImageStorageTest`、`ImageStorageConfigTest`、`RefreshTokenCookieTest`、`JwtTokenProviderTest` | 画像の保存と削除、保存先の切り替え、Cookie の設定、アクセストークンの期限と鍵 |
 
-- 結合テストは、Docker で立てた使い捨ての PostgreSQL を使う（Testcontainers）。開発用の DB には触らない
+- 結合テストは、`PostControllerTest` のほかは、Docker で立てた使い捨ての PostgreSQL を使う（Testcontainers）。開発用の DB には触らない
+- コントローラーと Mapper のテストは、代表だけを作っている。ほかのコントローラーと SQL は、DB までつないだ API のテストで確かめているためである
 - 本物の S3 には接続しない。`S3ImageStorageTest` は、モックで確かめる
 
 ## 6. 優先順位
