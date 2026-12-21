@@ -95,7 +95,7 @@ RaiseTimeLine/
 └── README.md          # このファイル
 ```
 
-> 今は、設計書（`docs/`）、HTML・CSS・JavaScript だけで作ったプロトタイプ（`prototype/`）、バックエンド（`backend/`）、画面（`frontend/`）、PostgreSQL を動かす `docker-compose.yml` があり、下の「できること」のすべての機能が、自分の PC で動きます。`terraform/` は、AWS の構成を作るときに足す予定で、今はまだありません。
+> 今は、設計書（`docs/`）、HTML・CSS・JavaScript だけで作ったプロトタイプ（`prototype/`）、バックエンド（`backend/`）、画面（`frontend/`）、PostgreSQL を動かす `docker-compose.yml` があり、下の「できること」のすべての機能が、自分の PC で動きます。`terraform/` には、画像の保存と配信に使う AWS の構成（S3・CloudFront・IAM）があります。EC2・RDS・ALB などは、デプロイするときに足します。
 
 ## 目次
 
@@ -206,24 +206,27 @@ flowchart LR
   vite["画面<br>Vite + React<br>ポート 5174"]
   api["API<br>Spring Boot<br>ポート 8081"]
   db[("データベース<br>PostgreSQL（Docker）<br>ポート 5434")]
-  s3[("画像<br>AWS S3")]
+  s3[("画像<br>AWS S3（非公開）")]
+  cf["画像の配信<br>AWS CloudFront"]
 
   browser --> vite
   vite -- "/api を転送" --> api
   api --> db
-  api --> s3
+  api -- "保存・削除" --> s3
+  browser -- "画像を見る" --> cf
+  cf --> s3
 ```
 
 1. ブラウザは画面（5174）を開く
 2. 画面が `/api/...`（API）や `/images/...`（投稿の画像）を呼ぶと、Vite がそれを API（8081）へ転送する（`frontend/vite.config.ts` の proxy）
-3. API はデータベース（5434）を読み書きして、JSON で返す。画像は S3 に保存する（**AWS を使い始めるまでは、PC の `backend/uploads/` に保存する**）
+3. API はデータベース（5434）を読み書きして、JSON で返す。画像は S3 に保存し、画像の URL（CloudFront の URL）をデータベースに入れる（**`.env` に `S3_BUCKET` が無ければ、PC の `backend/uploads/` に保存する**）
 4. ログインすると、API から2つのトークンを受け取る
    - **アクセストークン**（JWT、15分）：画面がブラウザの `localStorage` に保存し、そのあとの API に `Authorization: Bearer <アクセストークン>` を付けて送る
    - **リフレッシュトークン**（7日）：ブラウザが HttpOnly Cookie に保存する。画面のプログラムからは読めない
 5. アクセストークンが切れて API が 401 を返すと、画面は `/api/auth/refresh` を呼んで両方のトークンを新しくし、元の API を呼び直す。利用者はログインしたままになる。リフレッシュトークンも切れていれば、ログイン画面へ移る
 6. タイムライン画面は、30秒ごとに `/api/posts/new-count` で、表示している一番新しい投稿より後の投稿の数を聞く（ポーリング）。1件以上あれば「N件の新しい投稿があります」を出し、押されたら最新を読み直す。勝手に一覧へ足さないので、読んでいる途中で表示がずれない
 
-画像は `/images/...` の URL で表示します。ブラウザの `<img>` は JWT を送れないので、この URL だけはログインしなくても読めます。そのため、ファイル名は推測できないランダムな名前にしています。
+画像は、S3 に保存したものは CloudFront の URL（`https://xxxx.cloudfront.net/posts/...`）、PC に保存したものは `/images/...` の URL で表示します。ブラウザの `<img>` は JWT を送れないので、画像の URL だけはログインしなくても読めます。そのため、ファイル名は推測できないランダムな名前にしています。CloudFront とブラウザは画像のコピーを1時間まで持つので、削除した画像の URL を知っている人には、最長で1時間見えることがあります（差し替えた画像は別の URL になるので、すぐに新しい画像が出ます）。
 
 いいね数、コメント数、フォロー数、フォロワー数は、テーブルに保存せず、読むたびに数えます（数のずれを防ぐため）。
 
@@ -264,6 +267,7 @@ $b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create
 - 一度 DB を作ったあとに `DB_PASSWORD` を変えると、前の DB（Docker のボリューム）とは合わなくなり、つながりません。変えるときは相談してください
 - `JWT_SECRET` を変えると、それまでのアクセストークンは使えなくなります（ログイン中の人は、リフレッシュトークンで自動的に新しくなるので、ログインし直さなくてよい）
 - `.env` の中身は、ほかの人や Claude に見せないでください
+- `S3_BUCKET`・`IMAGE_BASE_URL`・`AWS_PROFILE` は、空のままで動きます（画像は PC に保存されます）。S3 に保存するときは、下の「画像を S3 に保存する」を見てください
 
 ### 2. 画面の部品を入れる（初回だけ）
 
@@ -282,6 +286,36 @@ Claude Code に「起動して」と頼みます（サーバー起動スキル `
 - 起動のログは `logs/` に日時付きで残ります
 - API は起動するときに、Flyway で開発用 DB のテーブルを最新にします（`backend/src/main/resources/db/migration/`）
 - 起動したら、ブラウザで `http://localhost:5174` を開きます。「新規登録はこちら」から登録して、ログインします
+
+### 画像を S3 に保存する（使うときだけ）
+
+画像用の S3 バケット、配信用の CloudFront、API の権限（IAM）を Terraform で作り、`.env` に書きます。AWS CLI と Terraform が要ります。AWS にリソースを作るので、作る前に `terraform plan` の内容を確かめてください。
+
+```powershell
+cd terraform
+terraform init
+terraform plan
+terraform apply
+```
+
+次に、API 用の AWS CLI のプロファイル `raisetimeline-app` を作ります。このプロファイルでできるのは、画像の保存と削除だけです。管理者の権限を API に渡さないために使います。
+
+```powershell
+aws configure set role_arn (terraform output -raw app_dev_role_arn) --profile raisetimeline-app
+aws configure set source_profile default --profile raisetimeline-app
+aws configure set region ap-northeast-1 --profile raisetimeline-app
+```
+
+最後に、`.env` に次の3つを書き、サーバーを起動し直します。
+
+| 名前 | 書くもの |
+| --- | --- |
+| `S3_BUCKET` | `terraform output -raw s3_bucket` で出る値 |
+| `IMAGE_BASE_URL` | `terraform output -raw image_base_url` で出る値 |
+| `AWS_PROFILE` | `raisetimeline-app` |
+
+- AWS の鍵（アクセスキー）は `.env` に書きません。API は、上のプロファイルから、1時間で切れる一時的な鍵を受け取って使います
+- `terraform.tfstate` は、作ったものの記録です。Git に入らないので、消さないでください
 
 ### 4. テストする
 
@@ -326,8 +360,9 @@ TaskManagement（5433 / 8080 / 5173）と同時に動かせるよう、別の番
 | `DB_URL`、`DB_USERNAME`、`DB_PASSWORD` | データベースの接続先とパスワード |
 | `JWT_SECRET` | JWT の署名の鍵 |
 | `COOKIE_SECURE` | リフレッシュトークンの Cookie を、HTTPS のときだけ送るか。AWS では `true`。書かなければ `false`（開発中はこのままでよい） |
-| `S3_BUCKET` | 画像を置く S3 のバケット名（AWS を使い始めるときに足す。今は使わない） |
-| `IMAGE_BASE_URL` | 画像の URL の頭に付ける CloudFront の URL（同上） |
+| `S3_BUCKET` | 画像を置く S3 のバケット名。無ければ、画像は PC の `backend/uploads/` に保存する |
+| `IMAGE_BASE_URL` | 画像の URL の頭に付ける CloudFront の URL。`S3_BUCKET` を書いたときは必ず書く |
+| `AWS_PROFILE` | PC の API が使う AWS CLI のプロファイル（`raisetimeline-app`）。EC2 では、EC2 に付けた IAM ロールを使うので書かない |
 
 ## API
 
@@ -398,7 +433,7 @@ ER 図・テーブル定義・インデックス・制約は [docs/database-desi
 
 ## AWS で動かす
 
-AWS でサーバーを作るかはまだ決めていません。作るときの予定の構成は、次のとおりです。構成図と設計方針は [docs/infrastructure.md](docs/infrastructure.md) にあります。
+画像用の S3・CloudFront・IAM は `terraform/` にあります。EC2・RDS・ALB などのサーバーは、まだ作っていません。作るときの予定の構成は、次のとおりです。構成図と設計方針は [docs/infrastructure.md](docs/infrastructure.md) にあります。
 
 | 項目 | 内容 |
 | --- | --- |
@@ -436,7 +471,7 @@ AWS でサーバーを作るかはまだ決めていません。作るときの�
 - コミットメッセージは Conventional Commits の形 `<type>: <説明>` にする。type は英語（`feat`・`fix`・`docs`・`chore`・`refactor`・`test`・`style`）、説明は日本語（例：`feat: ログイン機能を追加`）
 - プルリクエストのタイトルも Conventional Commits の形にし、本文に `Closes #イシュー番号` を書く。マージしたブランチは自動で消える
 - `main` には保護のルールがある。プルリクエストを通さないとマージできない。管理者も同じ
-- コミットの前に、Claude Code の品質チェックスキル（`.claude/skills/quality-check/SKILL.md`）で確かめる。設計書の整合性と、`frontend/`・`backend/` のコマンドとレビューを行う（`terraform/` は、できてから）。見つけた問題は直さずに報告する
+- コミットの前に、Claude Code の品質チェックスキル（`.claude/skills/quality-check/SKILL.md`）で確かめる。設計書の整合性と、`frontend/`・`backend/`・`terraform/` のコマンドとレビューを行う。見つけた問題は直さずに報告する
 - サーバーの起動・再起動は、Claude Code のサーバー起動スキル（`.claude/skills/start-servers/SKILL.md`）を使う。決められたポートで起動し、ログを `logs/` に残す
 - スキルは RaiseTimeLine 専用。TaskManagement のスキルを参考にしたが、TaskManagement 固有の仕様（ボード、ポート 5433 / 8080 / 5173 など）は引き継いでいない
 - 設計を変えたときは、`docs/` の関係する文書も一緒に直す

@@ -68,9 +68,9 @@ X（旧 Twitter）のような、テキスト中心のタイムライン型 SNS 
 
 ### 今の状態
 
-- 設計書（`docs/`）と `README.md`、HTML・CSS・JavaScript だけのプロトタイプ（`prototype/`）、バックエンド（`backend/`）、画面（`frontend/`）、`docker-compose.yml` がある。設計書の7つの機能（認証・タイムライン・投稿・コメント・いいね・プロフィール/フォロー・ユーザー検索）は、すべて画面まで作ってあり、PC で動く。画像は、AWS を使い始めるまで、S3 の代わりに PC の `backend/uploads/`（Git の対象外）に置く。`terraform/` はまだ無い
+- 設計書（`docs/`）と `README.md`、HTML・CSS・JavaScript だけのプロトタイプ（`prototype/`）、バックエンド（`backend/`）、画面（`frontend/`）、`docker-compose.yml` がある。設計書の7つの機能（認証・タイムライン・投稿・コメント・いいね・プロフィール/フォロー・ユーザー検索）は、すべて画面まで作ってあり、PC で動く。画像は S3 に保存し、CloudFront で配信する。`.env` に `S3_BUCKET` が無いときは、PC の `backend/uploads/`（Git の対象外）に置く
 - `prototype/` は画面と操作の流れを確かめるためのもの。設計書を変えたら、プロトタイプも合わせて直す（本番のコードには使わない）
-- AWS の構成を作るときに、`terraform/` を足す
+- `terraform/` にあるのは、画像用の S3・CloudFront・IAM だけ。EC2・RDS・ALB などは、デプロイするときに足す
 
 ### 設計書
 
