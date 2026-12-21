@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- posts テーブルの SQL。書き方の決まりは UserMapper.xml と同じ -->
+<mapper namespace="com.raisetimeline.post.repository.PostMapper">
+
+    <!--
+        投稿と、投稿した人の情報・いいね数・コメント数を読む SELECT の共通部分。タイムラインの SQL（TimelineMapper.xml）でも使う。
+        いいね数とコメント数（返信を含む）は保存せず、読むたびに数える（docs/database-design.md 2.8）。
+        #{viewerId} は見ている人で、いいね済みかを調べるのに使う。
+    -->
+    <sql id="selectPostWithUser">
+        SELECT p.id, p.user_id, p.content, p.image_url, p.created_at, p.updated_at,
+               u.username, u.display_name, u.icon_image_url,
+               (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id) AS like_count,
+               EXISTS (SELECT 1 FROM likes l WHERE l.post_id = p.id AND l.user_id = #{viewerId}) AS liked,
+               (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comment_count
+        FROM posts p
+        JOIN users u ON u.id = p.user_id
+    </sql>
+
+    <select id="findById" resultType="com.raisetimeline.post.repository.PostWithUser">
+        <include refid="selectPostWithUser"/>
+        WHERE p.id = #{id}
+    </select>
+
+    <select id="countNewer" resultType="long">
+        SELECT COUNT(*) FROM posts WHERE created_at > #{since}
+    </select>
+
+    <!-- 数える範囲は、フォロー中タイムライン（TimelineMapper.xml の findFollowing）と同じ -->
+    <select id="countNewerFollowing" resultType="long">
+        SELECT COUNT(*) FROM posts p
+        WHERE p.created_at > #{since}
+          AND (p.user_id = #{viewerId}
+               OR p.user_id IN (SELECT f.following_id FROM follows f WHERE f.follower_id = #{viewerId}))
+    </select>
+
+    <select id="existsById" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM posts WHERE id = #{id})
+    </select>
+
+    <!-- DB が付けた番号と日時を、渡した Post に入れる（読み直さなくてよいように） -->
+    <insert id="insert" useGeneratedKeys="true"
+            keyProperty="id,createdAt,updatedAt" keyColumn="id,created_at,updated_at">
+        INSERT INTO posts (user_id, content, image_url) VALUES (#{userId}, #{content}, #{imageUrl})
+    </insert>
+
+    <!-- DB が付けた更新日時を、渡した Post に入れる（読み直さなくてよいように） -->
+    <update id="update" useGeneratedKeys="true" keyProperty="updatedAt" keyColumn="updated_at">
+        UPDATE posts
+        SET content = #{content}, image_url = #{imageUrl}, updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM posts WHERE id = #{id}
+    </delete>
+</mapper>

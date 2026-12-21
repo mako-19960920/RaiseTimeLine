@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- ユーザー検索の SQL。書き方の決まりは UserMapper.xml と同じ -->
+<mapper namespace="com.raisetimeline.search.repository.SearchMapper">
+
+    <!-- ILIKE は、大文字小文字を区別しない LIKE -->
+    <select id="findByName" resultType="com.raisetimeline.entity.User">
+        SELECT id, username, display_name, bio, icon_image_url
+        FROM users
+        WHERE username ILIKE #{pattern} OR display_name ILIKE #{pattern}
+        ORDER BY LOWER(username)
+    </select>
+
+    <!-- id は登録した順に増えるので、大きい順に並べると、登録が新しい順になる -->
+    <select id="findRecommended" resultType="com.raisetimeline.entity.User">
+        SELECT u.id, u.username, u.display_name, u.bio, u.icon_image_url
+        FROM users u
+        WHERE u.id != #{userId}
+          AND NOT EXISTS (SELECT 1 FROM follows f WHERE f.follower_id = #{userId} AND f.following_id = u.id)
+        ORDER BY u.id DESC
+        LIMIT #{limit}
+    </select>
+</mapper>

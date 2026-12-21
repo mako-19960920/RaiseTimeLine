@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- プロフィールの SQL。書き方の決まりは UserMapper.xml と同じ -->
+<mapper namespace="com.raisetimeline.profile.repository.ProfileMapper">
+
+    <!-- フォロー数・フォロワー数は保存せず、読むたびに数える。#{viewerId} は見ている人で、フォロー中かを調べるのに使う -->
+    <select id="findByUsername" resultType="com.raisetimeline.profile.repository.ProfileRow">
+        SELECT u.id, u.username, u.display_name, u.bio, u.icon_image_url,
+               (SELECT COUNT(*) FROM follows f WHERE f.follower_id = u.id) AS following_count,
+               (SELECT COUNT(*) FROM follows f WHERE f.following_id = u.id) AS follower_count,
+               EXISTS (SELECT 1 FROM follows f WHERE f.follower_id = #{viewerId} AND f.following_id = u.id) AS following
+        FROM users u
+        WHERE LOWER(u.username) = LOWER(#{username})
+    </select>
+
+    <update id="update">
+        UPDATE users
+        SET display_name = #{displayName}, username = #{username}, bio = #{bio}, icon_image_url = #{iconImageUrl},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+</mapper>

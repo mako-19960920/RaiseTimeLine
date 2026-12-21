@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+    タイムラインの SQL。書き方の決まりは UserMapper.xml と同じ。
+    SELECT の共通部分は、PostMapper.xml の selectPostWithUser を使う。
+-->
+<mapper namespace="com.raisetimeline.timeline.repository.TimelineMapper">
+
+    <select id="findAll" resultType="com.raisetimeline.post.repository.PostWithUser">
+        <include refid="com.raisetimeline.post.repository.PostMapper.selectPostWithUser"/>
+        WHERE p.id &lt; #{beforeId}
+        ORDER BY p.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="findFollowing" resultType="com.raisetimeline.post.repository.PostWithUser">
+        <include refid="com.raisetimeline.post.repository.PostMapper.selectPostWithUser"/>
+        WHERE p.id &lt; #{beforeId}
+          AND (p.user_id = #{viewerId}
+               OR p.user_id IN (SELECT f.following_id FROM follows f WHERE f.follower_id = #{viewerId}))
+        ORDER BY p.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="findByUserId" resultType="com.raisetimeline.post.repository.PostWithUser">
+        <include refid="com.raisetimeline.post.repository.PostMapper.selectPostWithUser"/>
+        WHERE p.id &lt; #{beforeId} AND p.user_id = #{userId}
+        ORDER BY p.id DESC
+        LIMIT #{limit}
+    </select>
+</mapper>

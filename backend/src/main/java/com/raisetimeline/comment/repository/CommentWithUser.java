@@ -3,7 +3,7 @@ package com.raisetimeline.comment.repository;
 import com.raisetimeline.entity.Comment;
 
 /**
- * コメントと、書いた人の情報・いいね数を合わせたもの（CommentMapper の SELECT_COMMENT_WITH_USER の結果の1行）。
+ * コメントと、書いた人の情報・いいね数を合わせたもの（CommentMapper.xml の selectCommentWithUser の結果の1行）。
  */
 public class CommentWithUser extends Comment {
 
