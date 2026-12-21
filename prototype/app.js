@@ -299,7 +299,7 @@ function userNames(user) {
 }
 
 // 投稿カード
-//   menu: 自分の投稿に [編集] [削除] を出す（タイムラインだけ）
+//   menu: 自分の投稿に [編集] [削除] を出す（タイムラインと、自分のプロフィール画面）
 //   detail: 投稿詳細画面用（クリックで移動しない。日時は本文の下）
 function postCard(post, { menu = false, detail = false } = {}) {
   const author = findUser(post.userId);
@@ -763,6 +763,7 @@ function renderProfile(params) {
     $('profile-display-name').textContent = 'ユーザーが見つかりません';
     ['profile-username', 'profile-bio', 'profile-following-count', 'profile-followers-count'].forEach((id) => { $(id).textContent = ''; });
     $('profile-posts').replaceChildren();
+    $('profile-open-post-modal').hidden = true;
     return;
   }
   const mine = user.id === state.currentUserId;
@@ -785,9 +786,10 @@ function renderProfile(params) {
   $('profile-following-count').replaceChildren(el('strong', { text: followingIds(user.id).length }), ' フォロー');
   $('profile-followers-count').replaceChildren(el('strong', { text: followerIds(user.id).length }), ' フォロワー');
 
-  // 編集・削除はタイムラインから行うので、ここでは出さない
+  // 投稿と、自分の投稿の編集・削除は、自分のプロフィール画面でもできる
+  $('profile-open-post-modal').hidden = !mine;
   const posts = db.posts.filter((p) => p.userId === user.id).sort(byNewest);
-  $('profile-posts').replaceChildren(...(posts.length ? posts.map((p) => postCard(p)) : [emptyMessage('まだ投稿がありません')]));
+  $('profile-posts').replaceChildren(...(posts.length ? posts.map((p) => postCard(p, { menu: true })) : [emptyMessage('まだ投稿がありません')]));
 }
 
 function follow(userId) {
@@ -946,6 +948,7 @@ function setup() {
   }, { rootMargin: '0px 0px 200px 0px' });
   moreObserver.observe($('timeline-more'));
   $('open-post-modal').addEventListener('click', () => openPostModal('create'));
+  $('profile-open-post-modal').addEventListener('click', () => openPostModal('create'));
 
   // 投稿作成/編集モーダル
   $('post-form').addEventListener('submit', submitPost);

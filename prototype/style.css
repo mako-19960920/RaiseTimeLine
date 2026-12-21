@@ -116,6 +116,12 @@ textarea {
   margin: 24px 4px 12px;
 }
 
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
 .screen-head {
   display: flex;
   align-items: center;

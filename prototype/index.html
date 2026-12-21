@@ -130,7 +130,11 @@
           <button type="button" class="link-btn" id="profile-followers-count"></button>
         </div>
       </div>
-      <h2 class="section-title">このユーザーの投稿</h2>
+      <div class="section-head">
+        <h2 class="section-title">このユーザーの投稿</h2>
+        <!-- 自分のプロフィール画面にだけ出す -->
+        <button type="button" class="btn btn-primary" id="profile-open-post-modal" hidden>+ 投稿する</button>
+      </div>
       <div id="profile-posts" class="post-list"></div>
     </section>
 
