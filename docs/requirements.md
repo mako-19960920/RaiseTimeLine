@@ -137,3 +137,4 @@ AWS 構成の詳細は [インフラ構成](infrastructure.md) を参照。
 | [データベース設計書](database-design.md) | ER図・テーブル定義 |
 | [技術スタック](tech-stack.md) | 使用技術・バージョン |
 | [インフラ構成](infrastructure.md) | AWS 構成・デプロイ手順 |
+| [テストの考え方](testing.md) | テストの種類・視点・書き方・今あるテスト |
