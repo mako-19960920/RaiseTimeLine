@@ -7,12 +7,11 @@ import Stack from '@mui/material/Stack';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 
-import { deletePost } from '@/api/posts';
-import type { Post, TimelineTab } from '@/api/posts';
-import ConfirmDialog from '@/components/ConfirmDialog';
+import type { TimelineTab } from '@/api/posts';
 import NewPostsBanner from '@/components/NewPostsBanner';
-import PostFormModal from '@/components/PostFormModal';
 import PostList from '@/components/PostList';
+import PostModals from '@/components/PostModals';
+import type { PostModal } from '@/components/PostModals';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTimeline } from '@/hooks/useTimeline';
 
@@ -20,9 +19,6 @@ const EMPTY_MESSAGES: Record<TimelineTab, string> = {
   all: 'まだ投稿がありません',
   following: 'フォロー中のユーザーの投稿がありません。ユーザーをフォローしてみましょう',
 };
-
-/** 今開いているモーダル。1つも開いていなければ null */
-type Modal = { type: 'create' } | { type: 'edit' | 'delete'; post: Post };
 
 /**
  * タイムライン画面（画面設計書 2.4）。投稿を新しい順に表示する。「全体」と「フォロー中」をタブで切り替える。
@@ -34,26 +30,7 @@ export default function TimelinePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const tab: TimelineTab = searchParams.get('tab') === 'following' ? 'following' : 'all';
   const { list, sentinelRef, newPostCount, showLatest } = useTimeline(tab);
-  const [modal, setModal] = useState<Modal | null>(null);
-
-  const closeModal = () => setModal(null);
-
-  /** 投稿したあとは、その間に増えたほかの人の投稿も出るよう、最新から読み直す */
-  const handleCreated = () => {
-    closeModal();
-    showLatest();
-  };
-
-  const handleUpdated = (updated: Post) => {
-    list.update(updated.id, updated);
-    closeModal();
-  };
-
-  const handleDelete = async (target: Post) => {
-    await deletePost(target.id);
-    list.remove(target.id);
-    closeModal();
-  };
+  const [modal, setModal] = useState<PostModal>(null);
 
   return (
     <Stack spacing={2}>
@@ -82,16 +59,8 @@ export default function TimelinePage() {
         onDelete={(post) => setModal({ type: 'delete', post })}
       />
 
-      {modal?.type === 'create' && <PostFormModal onSaved={handleCreated} onClose={closeModal} />}
-      {modal?.type === 'edit' && <PostFormModal post={modal.post} onSaved={handleUpdated} onClose={closeModal} />}
-      {modal?.type === 'delete' && (
-        <ConfirmDialog
-          lines={['この投稿を削除しますか？', '削除した投稿は元に戻せません。']}
-          okLabel="削除する"
-          onConfirm={() => handleDelete(modal.post)}
-          onClose={closeModal}
-        />
-      )}
+      {/* 投稿したあとは、その間に増えたほかの人の投稿も出るよう、最新から読み直す */}
+      <PostModals modal={modal} list={list} onCreated={showLatest} onClose={() => setModal(null)} />
     </Stack>
   );
 }
