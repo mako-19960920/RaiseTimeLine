@@ -10,8 +10,10 @@ import com.raisetimeline.common.dto.UserCardResponse;
 import com.raisetimeline.common.exception.BadRequestException;
 import com.raisetimeline.common.exception.ResourceNotFoundException;
 import com.raisetimeline.entity.User;
+import com.raisetimeline.follow.dto.FollowListResponse;
 import com.raisetimeline.follow.dto.FollowResponse;
 import com.raisetimeline.follow.repository.FollowMapper;
+import com.raisetimeline.follow.repository.FollowRow;
 
 /**
  * フォロー・フォロー解除と、その一覧（docs/features/profile.md の 2.3〜2.5）。
@@ -22,6 +24,12 @@ public class FollowService {
 
 	static final String USER_NOT_FOUND = "ユーザーが見つかりません";
 	static final String CANNOT_FOLLOW_SELF = "自分自身はフォローできません";
+
+	/** 一覧で1回に返す人数 */
+	static final int PAGE_SIZE = 20;
+
+	/** 1人多く読み、21人目がいれば「続きがある」と分かる */
+	private static final int LIMIT = PAGE_SIZE + 1;
 
 	private final FollowMapper followMapper;
 	private final UserMapper userMapper;
@@ -53,14 +61,24 @@ public class FollowService {
 		return new FollowResponse(false, followMapper.countFollowers(target.getId()));
 	}
 
-	/** フォロー一覧 */
-	public List<UserCardResponse> following(String username) {
-		return followMapper.findFollowing(find(username).getId()).stream().map(UserCardResponse::from).toList();
+	/** フォロー一覧。beforeId は「このフォローの番号より前を返す」（null なら最新から） */
+	public FollowListResponse following(String username, Long beforeId) {
+		return toResponse(followMapper.findFollowing(find(username).getId(), orLatest(beforeId), LIMIT));
 	}
 
-	/** フォロワー一覧 */
-	public List<UserCardResponse> followers(String username) {
-		return followMapper.findFollowers(find(username).getId()).stream().map(UserCardResponse::from).toList();
+	/** フォロワー一覧。beforeId はフォロー一覧と同じ */
+	public FollowListResponse followers(String username, Long beforeId) {
+		return toResponse(followMapper.findFollowers(find(username).getId(), orLatest(beforeId), LIMIT));
+	}
+
+	private static long orLatest(Long beforeId) {
+		return beforeId == null ? Long.MAX_VALUE : beforeId;
+	}
+
+	private static FollowListResponse toResponse(List<FollowRow> rows) {
+		List<UserCardResponse> users = rows.stream().limit(PAGE_SIZE).map(UserCardResponse::from).toList();
+		Long nextBeforeId = rows.size() > PAGE_SIZE ? rows.get(PAGE_SIZE - 1).getFollowId() : null;
+		return new FollowListResponse(users, nextBeforeId);
 	}
 
 	private User find(String username) {

@@ -3,14 +3,21 @@ package com.raisetimeline.follow.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -23,6 +30,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.jayway.jsonpath.JsonPath;
 import com.raisetimeline.TestUsers;
 import com.raisetimeline.TestcontainersConfiguration;
 import com.raisetimeline.entity.User;
@@ -111,13 +119,51 @@ class FollowApiTest {
 		// ほかの人の一覧も見られる
 		perform(jiro, get("/api/users/taro/following"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$[*].username", contains("hanako", "jiro")))
-				.andExpect(jsonPath("$[0].displayName").value("hanakoさん"))
-				.andExpect(jsonPath("$[0].bio").value("はじめまして"))
-				.andExpect(jsonPath("$[0].email").doesNotExist());
+				.andExpect(jsonPath("$.users[*].username", contains("hanako", "jiro")))
+				.andExpect(jsonPath("$.users[0].id").value(hanako.getId()))
+				.andExpect(jsonPath("$.users[0].displayName").value("hanakoさん"))
+				.andExpect(jsonPath("$.users[0].bio").value("はじめまして"))
+				.andExpect(jsonPath("$.users[0].email").doesNotExist())
+				.andExpect(jsonPath("$.nextBeforeId").value(nullValue()));
 		perform(jiro, get("/api/users/jiro/followers"))
-				.andExpect(jsonPath("$[*].username", contains("hanako", "taro")));
-		perform(jiro, get("/api/users/taro/followers")).andExpect(jsonPath("$", hasSize(0)));
+				.andExpect(jsonPath("$.users[*].username", contains("hanako", "taro")));
+		perform(jiro, get("/api/users/taro/followers"))
+				.andExpect(jsonPath("$.users", hasSize(0)))
+				.andExpect(jsonPath("$.nextBeforeId").value(nullValue()));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "following", "followers" })
+	void 一覧は20人ずつ返り続きを読むと重なりも抜けもなく最後まで読める(String tab) throws Exception {
+		List<String> newestFirst = followWithNewUsers(tab, 41);
+		// ほかの人どうしのフォローは混ざらない
+		perform(hanako, post("/api/users/jiro/follow"));
+
+		List<String> read = new ArrayList<>();
+		List<Integer> sizes = new ArrayList<>();
+		Number beforeId = null;
+		do {
+			String url = "/api/users/taro/" + tab + (beforeId == null ? "" : "?beforeId=" + beforeId);
+			String body = perform(jiro, get(url)).andExpect(status().isOk()).andReturn().getResponse()
+					.getContentAsString(StandardCharsets.UTF_8);
+			List<String> page = JsonPath.read(body, "$.users[*].username");
+			read.addAll(page);
+			sizes.add(page.size());
+			beforeId = JsonPath.read(body, "$.nextBeforeId");
+		} while (beforeId != null && sizes.size() < 10);
+
+		assertThat(read).isEqualTo(newestFirst);
+		assertThat(sizes).containsExactly(20, 20, 1);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "following", "followers" })
+	void ちょうど20人なら続きは無い(String tab) throws Exception {
+		followWithNewUsers(tab, 20);
+
+		perform(jiro, get("/api/users/taro/" + tab))
+				.andExpect(jsonPath("$.users", hasSize(20)))
+				.andExpect(jsonPath("$.nextBeforeId").value(nullValue()));
 	}
 
 	@Test
@@ -177,6 +223,19 @@ class FollowApiTest {
 
 	private ResultActions perform(User user, AbstractMockHttpServletRequestBuilder<?> request) throws Exception {
 		return mockMvc.perform(request.header(HttpHeaders.AUTHORIZATION, testUsers.bearer(user)));
+	}
+
+	/** 新しいユーザーを作り、太郎がフォローする（following）か、太郎をフォローする（followers）。名前を、フォローが新しい順に返す */
+	private List<String> followWithNewUsers(String tab, int count) {
+		List<String> newestFirst = new ArrayList<>();
+		for (int i = 1; i <= count; i++) {
+			User other = testUsers.create("user" + i);
+			boolean following = tab.equals("following");
+			jdbc.update("INSERT INTO follows (follower_id, following_id) VALUES (?, ?)",
+					following ? taro.getId() : other.getId(), following ? other.getId() : taro.getId());
+			newestFirst.addFirst(other.getUsername());
+		}
+		return newestFirst;
 	}
 
 	private void insertPost(User user, String content) {

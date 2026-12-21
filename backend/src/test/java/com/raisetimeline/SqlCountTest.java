@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -116,6 +117,30 @@ class SqlCountTest {
 		assertThat(sqlCounter.statements()).hasSize(2);
 	}
 
+	/** ユーザーを探す SQL と、名前やアイコンもまとめて読む一覧の SQL。20人で続きがあっても、数える SQL は足さない */
+	@ParameterizedTest
+	@CsvSource({ "following, 1", "following, 21", "followers, 1", "followers, 21" })
+	void フォロー一覧とフォロワー一覧は人数に関係なくSQLが2回(String tab, int size) throws Exception {
+		insertFollows(tab, size);
+
+		String body = send(get("/api/users/viewer/" + tab));
+
+		assertThat(JsonPath.<Integer>read(body, "$.users.length()")).isEqualTo(Math.min(size, 20));
+		assertThat(sqlCounter.statements()).hasSize(2);
+	}
+
+	/** フォロー数・フォロワー数・フォロー中かも、1つの SQL でまとめて読む */
+	@ParameterizedTest
+	@ValueSource(ints = { 1, 20 })
+	void プロフィールはフォロワーの人数に関係なくSQLが1回(int size) throws Exception {
+		insertFollows("followers", size);
+
+		String body = send(get("/api/users/viewer"));
+
+		assertThat(JsonPath.<Integer>read(body, "$.followerCount")).isEqualTo(size);
+		assertThat(sqlCounter.statements()).hasSize(1);
+	}
+
 	// ---------- 投稿の作成と編集：保存したあとに、同じ投稿を読み直さない ----------
 
 	/** ユーザーがいるかを確かめる SQL と、追加する SQL */
@@ -154,6 +179,16 @@ class SqlCountTest {
 			long postId = insertPost(author);
 			insertCommentWithReply(postId, author);
 			like(postId, author);
+		}
+	}
+
+	/** 新しいユーザーを size 人作り、見ている人がフォローする（following）か、見ている人をフォローする（followers） */
+	private void insertFollows(String tab, int size) {
+		for (int i = 0; i < size; i++) {
+			long otherId = testUsers.create("user" + i).getId();
+			boolean following = tab.equals("following");
+			jdbc.update("INSERT INTO follows (follower_id, following_id) VALUES (?, ?)",
+					following ? viewer.getId() : otherId, following ? otherId : viewer.getId());
 		}
 	}
 

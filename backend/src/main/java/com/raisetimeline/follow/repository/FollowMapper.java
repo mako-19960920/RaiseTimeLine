@@ -5,8 +5,6 @@ import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
-import com.raisetimeline.entity.User;
-
 /**
  * follows テーブルの読み書き（MyBatis）。SQL は resources/mapper/FollowMapper.xml に書く。
  * 「A さんが B さんをフォローしている」は、follower_id = A、following_id = B の1行で表す。
@@ -23,9 +21,11 @@ public interface FollowMapper {
 	/** フォロワー数 */
 	int countFollowers(Long userId);
 
-	/** この人がフォローしている人の一覧（新しくフォローした順） */
-	List<User> findFollowing(Long userId);
+	/** この人がフォローしている人の一覧（新しくフォローした順）。フォローの番号が beforeId より前のものを、limit 人まで */
+	List<FollowRow> findFollowing(@Param("userId") Long userId, @Param("beforeId") long beforeId,
+			@Param("limit") int limit);
 
-	/** この人をフォローしている人の一覧（新しくフォローされた順） */
-	List<User> findFollowers(Long userId);
+	/** この人をフォローしている人の一覧（新しくフォローされた順）。フォローの番号が beforeId より前のものを、limit 人まで */
+	List<FollowRow> findFollowers(@Param("userId") Long userId, @Param("beforeId") long beforeId,
+			@Param("limit") int limit);
 }
