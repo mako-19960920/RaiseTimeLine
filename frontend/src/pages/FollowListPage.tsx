@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 
+import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CircularProgress from '@mui/material/CircularProgress';
 import Stack from '@mui/material/Stack';
@@ -24,24 +26,6 @@ const EMPTY_MESSAGES: Record<FollowTab, string> = {
 export default function FollowListPage({ tab }: { tab: FollowTab }) {
   const { username = '' } = useParams();
   const navigate = useNavigate();
-  // 読み込みが終わるまでは null
-  const [users, setUsers] = useState<UserCard[] | null>(null);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    // タブを切り替えたあとに届いた、前のタブの結果は使わない
-    let active = true;
-    setUsers(null);
-    setError('');
-    fetchFollowList(username, tab)
-      .then((found) => active && setUsers(found))
-      .catch(
-        (e: unknown) => active && setError(getErrorMessage(e, '一覧の読み込みに失敗しました。再度お試しください')),
-      );
-    return () => {
-      active = false;
-    };
-  }, [username, tab]);
 
   return (
     <Stack spacing={2}>
@@ -61,17 +45,74 @@ export default function FollowListPage({ tab }: { tab: FollowTab }) {
         </Typography>
       </Card>
 
-      {users && users.length > 0 ? (
-        <UserList users={users} />
-      ) : (
-        <Box sx={{ textAlign: 'center', py: 4 }}>
-          {users || error ? (
-            <Typography color="text.secondary">{error || EMPTY_MESSAGES[tab]}</Typography>
-          ) : (
-            <CircularProgress size={32} aria-label="読み込み中" />
-          )}
+      {/* 人やタブが変わったら、key が変わって一覧が作り直され、最初から読み直す */}
+      <FollowList key={`${username}/${tab}`} username={username} tab={tab} />
+    </Stack>
+  );
+}
+
+/** 一覧の本体。20人ずつ読み込み、続きは「もっと見る」で読む */
+function FollowList({ username, tab }: { username: string; tab: FollowTab }) {
+  const [users, setUsers] = useState<UserCard[]>([]);
+  // 続きを読むときに付ける番号。続きが無ければ null
+  const [nextBeforeId, setNextBeforeId] = useState<number | null>(null);
+  const [loading, setLoading] = useState(true);
+  // 読み込みのエラー。beforeId は、「再読み込み」で同じ読み込みをやり直すために持つ
+  const [error, setError] = useState<{ message: string; beforeId?: number } | null>(null);
+
+  /** beforeId があれば続きを読んで下に足し、無ければ最初から読む */
+  const load = useCallback(
+    async (beforeId?: number) => {
+      setLoading(true);
+      setError(null);
+      try {
+        const page = await fetchFollowList(username, tab, beforeId);
+        setUsers((before) => (beforeId === undefined ? page.users : [...before, ...page.users]));
+        setNextBeforeId(page.nextBeforeId);
+      } catch (e) {
+        setError({ message: getErrorMessage(e, '一覧の読み込みに失敗しました。再度お試しください'), beforeId });
+      }
+      setLoading(false);
+    },
+    [username, tab],
+  );
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  return (
+    <>
+      {users.length > 0 && <UserList users={users} />}
+      {error && (
+        <Alert
+          severity="error"
+          action={
+            <Button color="inherit" size="small" onClick={() => void load(error.beforeId)}>
+              再読み込み
+            </Button>
+          }
+        >
+          {error.message}
+        </Alert>
+      )}
+      {loading && (
+        <Box sx={{ textAlign: 'center', py: 2 }}>
+          <CircularProgress size={32} aria-label="読み込み中" />
         </Box>
       )}
-    </Stack>
+      {!loading && !error && users.length === 0 && (
+        <Typography color="text.secondary" align="center" sx={{ py: 4 }}>
+          {EMPTY_MESSAGES[tab]}
+        </Typography>
+      )}
+      {!loading && !error && nextBeforeId !== null && (
+        <Box sx={{ textAlign: 'center' }}>
+          <Button variant="outlined" onClick={() => void load(nextBeforeId)}>
+            もっと見る
+          </Button>
+        </Box>
+      )}
+    </>
   );
 }

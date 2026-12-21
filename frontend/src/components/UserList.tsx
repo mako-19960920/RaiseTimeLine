@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Link as RouterLink } from 'react-router';
 
 import Box from '@mui/material/Box';
@@ -22,26 +23,36 @@ export default function UserList({ users, showBio = false }: Props) {
     <Card>
       <List disablePadding>
         {users.map((user) => (
-          <ListItem key={user.id} disablePadding divider>
-            <ListItemButton component={RouterLink} to={`/users/${user.username}`} sx={{ gap: 1.5, px: 2.5 }}>
-              <UserAvatar user={user} />
-              <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-                <Typography component="span" sx={{ fontWeight: 700 }}>
-                  {user.displayName}
-                </Typography>{' '}
-                <Typography component="span" color="text.secondary">
-                  @{user.username}
-                </Typography>
-                {showBio && user.bio && (
-                  <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>
-                    {user.bio}
-                  </Typography>
-                )}
-              </Box>
-            </ListItemButton>
-          </ListItem>
+          <UserRow key={user.id} user={user} showBio={showBio} />
         ))}
       </List>
     </Card>
   );
 }
+
+/**
+ * 一覧の1人分。memo を付けると、user が変わらなければ描き直さない。
+ * 「もっと見る」で人数が増えたときに、表示済みの全員を描き直して遅くなるのを防ぐ
+ */
+const UserRow = memo(function UserRow({ user, showBio }: { user: UserCard; showBio: boolean }) {
+  return (
+    <ListItem disablePadding divider>
+      <ListItemButton component={RouterLink} to={`/users/${user.username}`} sx={{ gap: 1.5, px: 2.5 }}>
+        <UserAvatar user={user} />
+        <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+          <Typography component="span" sx={{ fontWeight: 700 }}>
+            {user.displayName}
+          </Typography>{' '}
+          <Typography component="span" color="text.secondary">
+            @{user.username}
+          </Typography>
+          {showBio && user.bio && (
+            <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>
+              {user.bio}
+            </Typography>
+          )}
+        </Box>
+      </ListItemButton>
+    </ListItem>
+  );
+});

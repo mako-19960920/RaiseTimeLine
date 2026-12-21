@@ -65,9 +65,15 @@ export async function setFollow(username: string, following: boolean): Promise<F
 
 export type FollowTab = 'following' | 'followers';
 
-/** フォロー一覧（following）・フォロワー一覧（followers） */
-export async function fetchFollowList(username: string, tab: FollowTab): Promise<UserCard[]> {
-  const response = await api.get<UserCard[]>(`/users/${username}/${tab}`);
+export type FollowPage = {
+  users: UserCard[];
+  /** 続きを読むときに、beforeId に付ける番号。続きが無ければ null */
+  nextBeforeId: number | null;
+};
+
+/** フォロー一覧（following）・フォロワー一覧（followers）を20人ずつ読む。beforeId を付けると、続きを返す */
+export async function fetchFollowList(username: string, tab: FollowTab, beforeId?: number): Promise<FollowPage> {
+  const response = await api.get<FollowPage>(`/users/${username}/${tab}`, { params: { beforeId } });
   return response.data;
 }
 

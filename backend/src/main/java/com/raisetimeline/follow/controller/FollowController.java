@@ -1,16 +1,15 @@
 package com.raisetimeline.follow.controller;
 
-import java.util.List;
-
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.raisetimeline.common.dto.UserCardResponse;
+import com.raisetimeline.follow.dto.FollowListResponse;
 import com.raisetimeline.follow.dto.FollowResponse;
 import com.raisetimeline.follow.service.FollowService;
 
@@ -20,6 +19,7 @@ import com.raisetimeline.follow.service.FollowService;
  * - DELETE /api/users/{username}/follow：フォローを解除する
  * - GET /api/users/{username}/following：フォロー一覧
  * - GET /api/users/{username}/followers：フォロワー一覧
+ * 一覧は、どちらも20人ずつ返す。続きは ?beforeId=応答の nextBeforeId を付けて呼ぶ。
  */
 @RestController
 @RequestMapping("/api/users/{username}")
@@ -42,12 +42,12 @@ public class FollowController {
 	}
 
 	@GetMapping("/following")
-	public List<UserCardResponse> following(@PathVariable String username) {
-		return followService.following(username);
+	public FollowListResponse following(@PathVariable String username, @RequestParam(required = false) Long beforeId) {
+		return followService.following(username, beforeId);
 	}
 
 	@GetMapping("/followers")
-	public List<UserCardResponse> followers(@PathVariable String username) {
-		return followService.followers(username);
+	public FollowListResponse followers(@PathVariable String username, @RequestParam(required = false) Long beforeId) {
+		return followService.followers(username, beforeId);
 	}
 }

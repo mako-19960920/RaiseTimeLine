@@ -16,19 +16,22 @@
         SELECT COUNT(*) FROM follows WHERE following_id = #{userId}
     </select>
 
-    <select id="findFollowing" resultType="com.raisetimeline.entity.User">
-        SELECT u.id, u.username, u.display_name, u.bio, u.icon_image_url
+    <!-- 一覧は、名前やアイコンも JOIN でまとめて読む（1人ごとに SQL を動かすと、N+1 問題になるため） -->
+    <select id="findFollowing" resultType="com.raisetimeline.follow.repository.FollowRow">
+        SELECT f.id AS follow_id, u.id, u.username, u.display_name, u.bio, u.icon_image_url
         FROM follows f
         JOIN users u ON u.id = f.following_id
-        WHERE f.follower_id = #{userId}
+        WHERE f.follower_id = #{userId} AND f.id &lt; #{beforeId}
         ORDER BY f.id DESC
+        LIMIT #{limit}
     </select>
 
-    <select id="findFollowers" resultType="com.raisetimeline.entity.User">
-        SELECT u.id, u.username, u.display_name, u.bio, u.icon_image_url
+    <select id="findFollowers" resultType="com.raisetimeline.follow.repository.FollowRow">
+        SELECT f.id AS follow_id, u.id, u.username, u.display_name, u.bio, u.icon_image_url
         FROM follows f
         JOIN users u ON u.id = f.follower_id
-        WHERE f.following_id = #{userId}
+        WHERE f.following_id = #{userId} AND f.id &lt; #{beforeId}
         ORDER BY f.id DESC
+        LIMIT #{limit}
     </select>
 </mapper>
