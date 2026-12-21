@@ -46,7 +46,7 @@ RaiseTimeLine/
 │       ├── hooks/               # 投稿の一覧の読み込み、新しい投稿のお知らせなど、画面で共通の処理
 │       ├── api/                 # API の呼び出し
 │       ├── utils/               # 入力チェック、localStorage への保存、トークンの更新の順番待ち、コメントの並べ替え
-│       └── test/                # テストの準備と、偽の API（テストは、対象のファイルの隣に *.test.ts・*.test.tsx で置く）
+│       └── test/                # テストの準備と、偽の API・見本のデータ（テストは、対象のファイルの隣に *.test.ts・*.test.tsx で置く）
 ├── backend/           # バックエンド (Spring Boot)
 │   └── src/main/
 │       ├── java/com/raisetimeline/
