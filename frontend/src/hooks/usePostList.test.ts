@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { Post, PostPage } from '@/api/posts';
 import { usePostList } from '@/hooks/usePostList';
+import { makePost, makePosts } from '@/test/samples';
 
 /**
  * 投稿の一覧を20件ずつ読み込む処理（ページネーション）のテスト（タイムライン機能定義書 2.3・5章）。
@@ -10,23 +11,8 @@ import { usePostList } from '@/hooks/usePostList';
  */
 const LOAD_FAILED = '投稿の読み込みに失敗しました。再度お試しください';
 
-function post(id: number): Post {
-  return {
-    id,
-    content: `投稿${id}`,
-    imageUrl: null,
-    createdAt: '2026-12-21T12:00:00',
-    edited: false,
-    likeCount: 0,
-    liked: false,
-    commentCount: 0,
-    user: { id: 1, username: 'taro', displayName: '太郎', iconImageUrl: null },
-  };
-}
-
-/** from から to まで、新しい順（ID の大きい順）の投稿。page(40, 21) なら20件 */
 function page(from: number, to: number, hasMore: boolean): PostPage {
-  return { posts: Array.from({ length: from - to + 1 }, (_, i) => post(from - i)), hasMore };
+  return { posts: makePosts(from, to), hasMore };
 }
 
 function ids(posts: Post[]) {
@@ -178,7 +164,7 @@ describe('一覧の中の1件を変える', () => {
 
     act(() => result.current.update(2, { liked: true, likeCount: 1 }));
 
-    expect(result.current.posts).toEqual([post(3), { ...post(2), liked: true, likeCount: 1 }, post(1)]);
+    expect(result.current.posts).toEqual([makePost(3), { ...makePost(2), liked: true, likeCount: 1 }, makePost(1)]);
   });
 
   it('削除すると、その投稿だけが消える', async () => {
