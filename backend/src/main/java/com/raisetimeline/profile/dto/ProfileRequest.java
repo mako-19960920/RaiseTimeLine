@@ -8,6 +8,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.raisetimeline.common.validation.Texts;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 /**
  * プロフィール編集の入力（multipart/form-data）。
  * 決まりとエラーの文言は、docs/features/profile.md の「4. バリデーションルール」「5. エラーケース」のとおり。
@@ -39,11 +41,13 @@ public record ProfileRequest(
 		bio = bio == null || bio.isBlank() ? null : Texts.normalizeNewlines(bio);
 	}
 
+	@Schema(hidden = true)
 	@AssertTrue(message = "表示名は50文字以内で入力してください")
 	public boolean isDisplayNameWithinLimit() {
 		return Texts.isWithinLimit(displayName, MAX_DISPLAY_NAME);
 	}
 
+	@Schema(hidden = true)
 	@AssertTrue(message = "自己紹介文は160文字以内で入力してください")
 	public boolean isBioWithinLimit() {
 		return Texts.isWithinLimit(bio, MAX_BIO);

@@ -6,6 +6,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.raisetimeline.common.validation.Texts;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 /**
  * 投稿の作成・編集の入力（multipart/form-data）。
  * 決まりとエラーの文言は、docs/features/post.md の「4. バリデーションルール」「5. エラーケース」のとおり。
@@ -24,11 +26,13 @@ public record PostRequest(String content, MultipartFile image, Boolean removeIma
 	}
 
 	/** 空白や改行だけのときも、未入力とみなす */
+	@Schema(hidden = true)
 	@AssertTrue(message = "投稿テキストを入力してください")
 	public boolean isContentPresent() {
 		return content != null && !content.isBlank();
 	}
 
+	@Schema(hidden = true)
 	@AssertTrue(message = "投稿テキストは280文字以内で入力してください")
 	public boolean isContentWithinLimit() {
 		return Texts.isWithinLimit(content, MAX_CONTENT);
