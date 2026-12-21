@@ -141,6 +141,28 @@ class SqlCountTest {
 		assertThat(sqlCounter.statements()).hasSize(1);
 	}
 
+	@ParameterizedTest
+	@ValueSource(ints = { 1, 21 })
+	void ユーザー検索は人数に関係なくSQLが1回(int size) throws Exception {
+		insertFollows("following", size);
+
+		String body = send(get("/api/search/users").param("q", "user"));
+
+		assertThat(JsonPath.<Integer>read(body, "$.users.length()")).isEqualTo(Math.min(size, 20));
+		assertThat(sqlCounter.statements()).hasSize(1);
+	}
+
+	@ParameterizedTest
+	@ValueSource(ints = { 1, 10 })
+	void おすすめユーザーは人数に関係なくSQLが1回(int size) throws Exception {
+		insertFollows("followers", size);
+
+		String body = send(get("/api/recommended-users"));
+
+		assertThat(JsonPath.<Integer>read(body, "$.length()")).isEqualTo(size);
+		assertThat(sqlCounter.statements()).hasSize(1);
+	}
+
 	// ---------- 投稿の作成と編集：保存したあとに、同じ投稿を読み直さない ----------
 
 	/** ユーザーがいるかを確かめる SQL と、追加する SQL */

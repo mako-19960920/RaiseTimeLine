@@ -77,9 +77,15 @@ export async function fetchFollowList(username: string, tab: FollowTab, beforeId
   return response.data;
 }
 
-/** ユーザー名か表示名の部分一致で探す（自分も含む） */
-export async function searchUsers(query: string): Promise<UserCard[]> {
-  const response = await api.get<UserCard[]>('/search/users', { params: { q: query } });
+export type UserSearchPage = {
+  users: UserCard[];
+  /** 続きがあるか */
+  hasMore: boolean;
+};
+
+/** ユーザー名か表示名の部分一致で、20人ずつ探す（自分も含む）。afterUsername を付けると、そのユーザー名より後の続きを返す */
+export async function searchUsers(query: string, afterUsername?: string): Promise<UserSearchPage> {
+  const response = await api.get<UserSearchPage>('/search/users', { params: { q: query, afterUsername } });
   return response.data;
 }
 

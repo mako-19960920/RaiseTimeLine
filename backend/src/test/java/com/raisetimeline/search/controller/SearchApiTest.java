@@ -1,10 +1,15 @@
 package com.raisetimeline.search.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,6 +26,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.jayway.jsonpath.JsonPath;
 import com.raisetimeline.TestUsers;
 import com.raisetimeline.TestcontainersConfiguration;
 import com.raisetimeline.entity.User;
@@ -60,18 +66,18 @@ class SearchApiTest {
 
 		search("TAR")
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$[*].username", contains("kentaro", "taro")))
-				.andExpect(jsonPath("$[1].displayName").value("太郎"))
-				.andExpect(jsonPath("$[1].bio").value("よろしく"))
-				.andExpect(jsonPath("$[1].email").doesNotExist());
+				.andExpect(jsonPath("$.users[*].username", contains("kentaro", "taro")))
+				.andExpect(jsonPath("$.users[1].displayName").value("太郎"))
+				.andExpect(jsonPath("$.users[1].bio").value("よろしく"))
+				.andExpect(jsonPath("$.users[1].email").doesNotExist());
 	}
 
 	@Test
 	void 表示名の一部でも前後に空白があっても探せる() throws Exception {
 		createUser("hanako", "山田 花子", null);
 
-		search(" 花 ").andExpect(jsonPath("$[*].username", contains("hanako")));
-		search("田 花").andExpect(jsonPath("$[*].username", contains("hanako")));
+		search(" 花 ").andExpect(jsonPath("$.users[*].username", contains("hanako")));
+		search("田 花").andExpect(jsonPath("$.users[*].username", contains("hanako")));
 	}
 
 	@Test
@@ -79,16 +85,55 @@ class SearchApiTest {
 		createUser("a_b", "100%の人", null);
 		createUser("axb", "\\円\\", null);
 
-		search("a_b").andExpect(jsonPath("$[*].username", contains("a_b")));
-		search("%").andExpect(jsonPath("$[*].username", contains("a_b")));
-		search("\\").andExpect(jsonPath("$[*].username", contains("axb")));
-		search("' OR 1=1 --").andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
+		search("a_b").andExpect(jsonPath("$.users[*].username", contains("a_b")));
+		search("%").andExpect(jsonPath("$.users[*].username", contains("a_b")));
+		search("\\").andExpect(jsonPath("$.users[*].username", contains("axb")));
+		search("' OR 1=1 --").andExpect(status().isOk()).andExpect(jsonPath("$.users", hasSize(0)));
 	}
 
 	@ParameterizedTest
 	@ValueSource(strings = { "", " ", "　", "だれもいない" })
 	void 空か合う人がいなければ空の一覧が返る(String word) throws Exception {
-		search(word).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
+		search(word).andExpect(status().isOk()).andExpect(jsonPath("$.users", hasSize(0)));
+	}
+
+	@Test
+	void 二十人ずつ返り続きを読むと重なりも抜けもなくユーザー名の順に並ぶ() throws Exception {
+		// 大文字小文字・数字・アンダースコアが混ざっても、続きの位置がずれない
+		List<String> usernames = new ArrayList<>();
+		for (int i = 1; i <= 41; i++) {
+			usernames.add(List.of("Mix_", "mix", "MIX0", "miX_a").get(i % 4) + i);
+		}
+		for (String username : usernames) {
+			createUser(username, "混ざった人", null);
+		}
+		createUser("other", "ほかの人", null);
+
+		List<String> read = new ArrayList<>();
+		List<Integer> sizes = new ArrayList<>();
+		boolean hasMore = true;
+		while (hasMore && sizes.size() < 10) {
+			String body = search("混ざった", read.isEmpty() ? "" : read.getLast()).andExpect(status().isOk()).andReturn()
+					.getResponse().getContentAsString(StandardCharsets.UTF_8);
+			List<String> page = JsonPath.read(body, "$.users[*].username");
+			read.addAll(page);
+			sizes.add(page.size());
+			hasMore = JsonPath.read(body, "$.hasMore");
+		}
+
+		assertThat(sizes).containsExactly(20, 20, 1);
+		assertThat(read).containsExactlyInAnyOrderElementsOf(usernames);
+		assertThat(read).isEqualTo(jdbc.queryForList(
+				"SELECT username FROM users WHERE display_name = '混ざった人' ORDER BY LOWER(username)", String.class));
+	}
+
+	@Test
+	void ちょうど20人なら続きは無い() throws Exception {
+		for (int i = 1; i <= 20; i++) {
+			createUser("user" + i, "ユーザー", null);
+		}
+
+		search("ユーザー").andExpect(jsonPath("$.users", hasSize(20))).andExpect(jsonPath("$.hasMore").value(false));
 	}
 
 	// ---------- おすすめユーザー ----------
@@ -128,7 +173,11 @@ class SearchApiTest {
 	// ---------- 手伝い ----------
 
 	private ResultActions search(String word) throws Exception {
-		return mockMvc.perform(get("/api/search/users").param("q", word)
+		return search(word, "");
+	}
+
+	private ResultActions search(String word, String afterUsername) throws Exception {
+		return mockMvc.perform(get("/api/search/users").param("q", word).param("afterUsername", afterUsername)
 				.header(HttpHeaders.AUTHORIZATION, testUsers.bearer(taro)));
 	}
 

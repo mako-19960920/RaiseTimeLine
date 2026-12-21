@@ -3,12 +3,14 @@
 <!-- ユーザー検索の SQL。書き方の決まりは UserMapper.xml と同じ -->
 <mapper namespace="com.raisetimeline.search.repository.SearchMapper">
 
-    <!-- ILIKE は、大文字小文字を区別しない LIKE -->
+    <!-- ILIKE は、大文字小文字を区別しない LIKE。続きを正しく読めるよう、afterUsername とは、並び順と同じ LOWER(username) で比べる -->
     <select id="findByName" resultType="com.raisetimeline.entity.User">
         SELECT id, username, display_name, bio, icon_image_url
         FROM users
-        WHERE username ILIKE #{pattern} OR display_name ILIKE #{pattern}
+        WHERE (username ILIKE #{pattern} OR display_name ILIKE #{pattern})
+          AND LOWER(username) > LOWER(#{afterUsername})
         ORDER BY LOWER(username)
+        LIMIT #{limit}
     </select>
 
     <!-- id は登録した順に増えるので、大きい順に並べると、登録が新しい順になる -->
