@@ -361,7 +361,7 @@ TaskManagement（5433 / 8080 / 5173）と同時に動かせるよう、別の番
 | フォロー | DELETE | `/api/users/{username}/follow` | フォローを解除する |
 | フォロー | GET | `/api/users/{username}/following` | フォロー一覧。フォローが新しい順に20人ずつ、`{"users": [...], "nextBeforeId": 番号}` の形で返す。続きは `?beforeId=nextBeforeIdの値` を付けて呼ぶ（続きが無ければ `nextBeforeId` は `null`） |
 | フォロー | GET | `/api/users/{username}/followers` | フォロワー一覧。返す形と続きの読み方は、フォロー一覧と同じ |
-| 検索 | GET | `/api/search/users?q=検索語` | ユーザー検索（ユーザー名か表示名の部分一致） |
+| 検索 | GET | `/api/search/users?q=検索語` | ユーザー検索（ユーザー名か表示名の部分一致）。ユーザー名の順に20人ずつ、`{"users": [...], "hasMore": true}` の形で返す。続きは `&afterUsername=最後の人のユーザー名` を付けて呼ぶ |
 | 検索 | GET | `/api/recommended-users` | おすすめユーザー（自分とフォロー済みを除いて、登録が新しい順に10人） |
 
 エラーのときは、次の形で理由を返します。画面は `message` をそのまま表示します。アドレスの書き方がおかしいときなど、Spring や Tomcat が先に断るエラーも、同じ形で返します。
