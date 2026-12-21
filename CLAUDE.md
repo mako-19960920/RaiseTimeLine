@@ -52,7 +52,7 @@
 ```
 1. GitHub Issueを作成 (gh issue create)
 2. ブランチを作成 (git checkout -b feature/#<issue番号>-説明)
-3. 実装・コミット
+3. 実装とテストをセットで作り、コミット
 4. リモートにプッシュ (git push -u origin <ブランチ名>)
 5. Pull Requestを作成 (gh pr create)
 6. ユーザーの確認後にマージ (gh pr merge)
