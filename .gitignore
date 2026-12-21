@@ -22,7 +22,8 @@ build/
 *.tfvars
 !*.tfvars.example
 *.tfstate
-*.tfstate.backup
+*.tfstate.*
+*.tfplan
 .terraform/
 
 # OS・エディタ

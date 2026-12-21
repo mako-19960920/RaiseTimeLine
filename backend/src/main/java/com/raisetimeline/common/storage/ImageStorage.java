@@ -3,8 +3,8 @@ package com.raisetimeline.common.storage;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * 画像の置き場所。今は PC のフォルダに置く（LocalImageStorage）。
- * AWS を使い始めるときは、S3 に置くクラスを作って差し替える。使う側（PostService など）は変えなくてよい。
+ * 画像の置き場所。AWS S3（S3ImageStorage）か、PC のフォルダ（LocalImageStorage）に置く。
+ * どちらを使うかは ImageStorageConfig が決めるので、使う側（PostService など）は置き場所を気にしなくてよい。
  */
 public interface ImageStorage {
 

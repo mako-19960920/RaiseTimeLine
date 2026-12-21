@@ -23,6 +23,7 @@ repositories {
 // Spring Boot が版を決めないライブラリの版
 val mybatisVersion = "4.0.1" // Spring Boot 4.0 用の MyBatis
 val jjwtVersion = "0.12.7"
+val awsSdkVersion = "2.61.4"
 
 dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-webmvc")
@@ -36,6 +37,10 @@ dependencies {
 	implementation("io.jsonwebtoken:jjwt-api:$jjwtVersion")
 	runtimeOnly("io.jsonwebtoken:jjwt-impl:$jjwtVersion")
 	runtimeOnly("io.jsonwebtoken:jjwt-jackson:$jjwtVersion")
+	// 画像を AWS S3 に置く。sts は、権限をしぼった IAM ロールとして S3 を使うために要る
+	implementation(platform("software.amazon.awssdk:bom:$awsSdkVersion"))
+	implementation("software.amazon.awssdk:s3")
+	runtimeOnly("software.amazon.awssdk:sts")
 	runtimeOnly("org.postgresql:postgresql")
 	runtimeOnly("org.flywaydb:flyway-database-postgresql")
 

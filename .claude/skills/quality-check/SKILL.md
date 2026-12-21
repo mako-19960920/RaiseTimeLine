@@ -7,7 +7,7 @@ description: RaiseTimeLine（X のようなタイムライン型 SNS）の品質
 
 設計書やコードを変えたあとに、コマンドと、ファイルを読んで確かめるレビューで品質を確かめて報告する。
 
-今は `docs/`・`README.md`・`backend/`・`frontend/` がある。`terraform/` は、できてから対象にする。
+今は `docs/`・`README.md`・`backend/`・`frontend/` と、画像用の S3・CloudFront・IAM だけの `terraform/` がある。5.3 の ALB・EC2・RDS などは、作ってから対象にする。
 
 ## 守ること（理由つき）
 
@@ -243,7 +243,7 @@ cmd /c "docker info >nul 2>&1"; "docker exit=$LASTEXITCODE"   # 0 なら Docker 
 | EC2 | 受けるのは、ALB のセキュリティグループからの 80 番と、管理者 IP からの 22 番だけ。インターネットから直接は受けない |
 | EC2 の中 | Spring Boot の 8080 番は、外に開けていない（Nginx から localhost で渡すだけ） |
 | RDS | プライベートサブネットにあり、`publicly_accessible = false`。5432 番は、送り元を IP ではなく EC2 のセキュリティグループで指定している |
-| S3 | パブリックアクセスをブロックしている。読めるのは CloudFront（OAC）だけ、書けるのは EC2 の IAM ロールだけ |
+| S3 | パブリックアクセスをブロックしている。読めるのは CloudFront（OAC）だけ、書けるのは API 用の IAM ロール（EC2 用と、開発中の PC 用）だけ |
 | IAM | EC2 は IAM ロールで S3 を使い、アクセスキーを使っていない |
 | 暗号化 | EBS と RDS のストレージが暗号化されている |
 | メタデータ | EC2 のメタデータが IMDSv2 だけ（`http_tokens = "required"`） |

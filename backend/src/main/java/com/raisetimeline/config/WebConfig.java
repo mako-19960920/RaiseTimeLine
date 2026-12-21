@@ -10,8 +10,8 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import com.raisetimeline.common.storage.LocalImageStorage;
 
 /**
- * 保存した画像を、http://localhost:8081/images/... で読めるようにする設定。
- * S3 に移したあとは、画像は CloudFront から届けるので、この設定は要らなくなる。
+ * PC のフォルダに保存した画像を、http://localhost:8081/images/... で読めるようにする設定。
+ * S3 に保存した画像は、CloudFront から届けるので、ここは通らない。
  */
 @Configuration
 public class WebConfig implements WebMvcConfigurer {

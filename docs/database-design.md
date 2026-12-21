@@ -164,7 +164,7 @@ erDiagram
 - comment_likes は、コメント（返信を含む）へのいいねを表す。投稿へのいいね（likes）とテーブルを分けたのは、どちらも対象の ID を NOT NULL にして、ユニーク制約（同じ人が2回いいねできない）を素直に付けるためである。
 - いいね数（投稿・コメント）、コメント数、フォロー数、フォロワー数は、列として持たない。読むたびに `COUNT` で数える。数を別に保存すると、いいねを足したのに数を増やし忘れる、といったずれが起きるためである。
 - 投稿とコメントの一覧は、書いた人の情報・いいね数・コメント数・いいね済みかを、1回の SQL でまとめて読む。1件ごとに SQL を送ると、件数の分だけ回数が増えて遅くなるためである（N+1 問題）。件数が増えても回数が変わらないことを、自動テスト（`SqlCountTest`）で確かめる。
-- 画像そのものは S3 に置き、icon_image_url と image_url には、画像を届ける CloudFront の URL を入れる（[infrastructure.md](infrastructure.md)）。AWS を使い始めるまでは、画像を PC のフォルダ（`backend/uploads/`）に置き、`/images/posts/ランダムな名前.jpg` の形の URL を入れる。
+- 画像そのものは S3 に置き、icon_image_url と image_url には、画像を届ける CloudFront の URL を入れる（[infrastructure.md](infrastructure.md)）。URL は `https://xxxx.cloudfront.net/posts/ランダムな名前.jpg`（アイコンは `icons/`）の形になる。環境変数 `S3_BUCKET` が無いときは、画像を PC のフォルダ（`backend/uploads/`）に置き、`/images/posts/ランダムな名前.jpg` の形の URL を入れる。
 - 「A さんが B さんをフォローしている」は、follower_id = A、following_id = B の1行で表す。フォロー一覧は `follower_id = A`、フォロワー一覧は `following_id = A` で探す。
 
 ## 3. インデックス
