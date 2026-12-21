@@ -30,6 +30,16 @@ mybatis:
     # MyBatis 以外の方法で変えたデータが反映されず、古い結果が返ることがあるため）
     local-cache-scope: statement
 
+# API 仕様書（http://localhost:8081/swagger-ui.html）。コードから自動で作る
+springdoc:
+  # 載せるのは /api の下だけ（エラーの応答を作る /error は載せない）
+  paths-to-match: /api/**
+  # 仕様書を出すか。開発中は true、AWS では環境変数で false にする
+  api-docs:
+    enabled: ${API_DOCS_ENABLED:true}
+  swagger-ui:
+    enabled: ${API_DOCS_ENABLED:true}
+
 app:
   jwt:
     # JWT の署名の鍵。既定値を持たない。起動スクリプトが .env の JWT_SECRET を環境変数にして渡す（32文字以上）

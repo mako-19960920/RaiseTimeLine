@@ -53,4 +53,5 @@
 | DB アクセス | MyBatis（mybatis-spring-boot-starter）。SQL は XML（`backend/src/main/resources/mapper/`）に書く | 4.0.x（Spring Boot 4.0 用） |
 | 入力チェック | Bean Validation（spring-boot-starter-validation） | Spring Boot が決める版 |
 | マイグレーション | Flyway | Spring Boot が決める版 |
+| API 仕様書 | springdoc-openapi（springdoc-openapi-starter-webmvc-ui）。API のコードから、Swagger UI を自動で作る | 3.0.x（Spring Boot 4.0 用） |
 | 画像の保存 | AWS SDK for Java v2（`s3` と、権限をしぼった IAM ロールを使うための `sts`）。環境変数 `S3_BUCKET` が無ければ、PC のフォルダ（`backend/uploads/`）に保存する | 2.61.x |

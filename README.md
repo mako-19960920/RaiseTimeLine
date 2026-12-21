@@ -59,7 +59,7 @@ RaiseTimeLine/
 │       │   ├── common/exception/  # エラーの応答
 │       │   ├── common/storage/  # 画像の保存
 │       │   ├── common/dto/、common/validation/  # 書いた人の情報と、文字数の数え方
-│       │   ├── config/          # Spring Security・Tomcat と、画像を表示するための設定
+│       │   ├── config/          # Spring Security・Tomcat・API 仕様書と、画像を表示するための設定
 │       │   └── entity/          # テーブルの1行を表すクラス
 │       └── resources/           # application.yml と、テーブルの作成（db/migration/）、SQL（mapper/）
 ├── terraform/         # インフラ構成 (AWS / Terraform)
@@ -362,11 +362,27 @@ TaskManagement（5433 / 8080 / 5173）と同時に動かせるよう、別の番
 | `COOKIE_SECURE` | リフレッシュトークンの Cookie を、HTTPS のときだけ送るか。AWS では `true`。書かなければ `false`（開発中はこのままでよい） |
 | `S3_BUCKET` | 画像を置く S3 のバケット名。無ければ、画像は PC の `backend/uploads/` に保存する |
 | `IMAGE_BASE_URL` | 画像の URL の頭に付ける CloudFront の URL。`S3_BUCKET` を書いたときは必ず書く |
+| `API_DOCS_ENABLED` | API 仕様書（Swagger UI）を出すか。AWS では `false`。書かなければ `true`（開発中はこのままでよい） |
 | `AWS_PROFILE` | PC の API が使う AWS CLI のプロファイル（`raisetimeline-app`）。EC2 では、EC2 に付けた IAM ロールを使うので書かない |
 
 ## API
 
 すべて `/api` の下に置き、JSON でやり取りします（画像を送るときは `multipart/form-data`）。ユーザー登録・ログイン・トークンの更新・ログアウト以外は、`Authorization: Bearer <アクセストークン>` のヘッダーが必要です。共通の決まりは [docs/requirements.md](docs/requirements.md) の「3.5 API 共通ルール」にあります。
+
+### API 仕様書（Swagger UI）
+
+サーバーを起動して `http://localhost:8081/swagger-ui.html` を開くと、API の入力と応答の形を見て、その場で試せます。仕様書は、API のコードから自動で作られます（springdoc-openapi）。
+
+1. 「認証」の `POST /api/auth/login` を開き、「Try it out」を押す。メールアドレスとパスワードを入れて「Execute」を押す
+2. 応答の `accessToken` の値をコピーし、右上の「Authorize」に貼る（`Bearer` は書かなくてよい）
+3. 鍵のマークが付いた API を試せるようになる。15分で切れるので、401 になったら 1 からやり直す
+
+- 「Execute」を押すと、本当にデータベースと S3 の中身が変わります
+- 投稿の編集を試すときは、`removeImage` を `false` にします（最初は `true` が選ばれていて、そのままだと画像が外れます）
+- ログインとログアウトを試すと、同じブラウザで開いているアプリのログインにも影響します（Cookie を共有するため）。別のブラウザか、シークレットウィンドウで使うと安全です
+- API を足したら、コントローラーに `@Operation(summary = "短い説明")` を付けます（無いとテストが失敗します）
+
+### API の一覧
 
 | 機能 | メソッド | パス | 内容 |
 | --- | --- | --- | --- |

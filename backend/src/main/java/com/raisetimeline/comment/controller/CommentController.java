@@ -19,12 +19,16 @@ import com.raisetimeline.comment.dto.CommentRequest;
 import com.raisetimeline.comment.dto.CommentResponse;
 import com.raisetimeline.comment.service.CommentService;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 /**
  * コメントの API。ログインが必要。
  * - GET /api/posts/{id}/comments：投稿のコメントと返信の一覧（古い順）
  * - POST /api/posts/{id}/comments：コメント・返信する（返信のときは parentCommentId を送る）
  * - DELETE /api/comments/{id}：自分のコメントを削除する
  */
+@Tag(name = "コメント")
 @RestController
 @RequestMapping("/api")
 public class CommentController {
@@ -35,11 +39,13 @@ public class CommentController {
 		this.commentService = commentService;
 	}
 
+	@Operation(summary = "投稿のコメントと返信の一覧")
 	@GetMapping("/posts/{postId}/comments")
 	public List<CommentResponse> list(@AuthenticationPrincipal Long userId, @PathVariable Long postId) {
 		return commentService.list(userId, postId);
 	}
 
+	@Operation(summary = "コメント・返信する（返信のときは parentCommentId を送る）")
 	@PostMapping("/posts/{postId}/comments")
 	@ResponseStatus(HttpStatus.CREATED)
 	public CommentResponse create(@AuthenticationPrincipal Long userId, @PathVariable Long postId,
@@ -47,6 +53,7 @@ public class CommentController {
 		return commentService.create(userId, postId, request);
 	}
 
+	@Operation(summary = "自分のコメントを削除する")
 	@DeleteMapping("/comments/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	public void delete(@AuthenticationPrincipal Long userId, @PathVariable Long id) {

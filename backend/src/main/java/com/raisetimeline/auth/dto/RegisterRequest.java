@@ -8,6 +8,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 /**
  * ユーザー登録の入力（POST /api/auth/register）。
  * 入力の決まりとエラーの文言は、docs/features/authentication.md の「4. バリデーションルール」「5. エラーケース」のとおり。
@@ -39,6 +41,7 @@ public record RegisterRequest(
 	/**
 	 * パスワードが長すぎないか。BCrypt は72バイトを超えるとエラーになるので、文字数ではなくバイト数で確かめる。
 	 */
+	@Schema(hidden = true)
 	@AssertTrue(message = "パスワードは72文字以内で入力してください")
 	public boolean isPasswordWithinLimit() {
 		return password == null || password.getBytes(StandardCharsets.UTF_8).length <= MAX_PASSWORD_BYTES;
@@ -48,6 +51,7 @@ public record RegisterRequest(
 	 * パスワードとパスワード確認が同じか。
 	 * どちらかが未入力のときは、それぞれの「入力してください」を出すので、ここでは問題にしない。
 	 */
+	@Schema(hidden = true)
 	@AssertTrue(message = "パスワードが一致しません")
 	public boolean isPasswordMatching() {
 		if (password == null || password.isBlank() || passwordConfirm == null || passwordConfirm.isBlank()) {

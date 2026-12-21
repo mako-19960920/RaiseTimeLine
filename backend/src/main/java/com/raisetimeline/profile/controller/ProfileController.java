@@ -18,12 +18,16 @@ import com.raisetimeline.profile.service.ProfileService;
 import com.raisetimeline.timeline.dto.TimelineResponse;
 import com.raisetimeline.timeline.service.TimelineService;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 /**
  * プロフィールの API。ログインが必要。
  * - GET /api/users/{username}：プロフィール
  * - GET /api/users/{username}/posts：そのユーザーの投稿一覧（タイムラインと同じく20件ずつ。続きは ?beforeId=最後の投稿のID）
  * - PUT /api/profile：自分のプロフィールを編集する（アイコン画像も送るので multipart/form-data）
  */
+@Tag(name = "プロフィール")
 @RestController
 @RequestMapping("/api")
 public class ProfileController {
@@ -36,17 +40,20 @@ public class ProfileController {
 		this.timelineService = timelineService;
 	}
 
+	@Operation(summary = "プロフィール")
 	@GetMapping("/users/{username}")
 	public ProfileResponse get(@AuthenticationPrincipal Long userId, @PathVariable String username) {
 		return profileService.get(userId, username);
 	}
 
+	@Operation(summary = "そのユーザーの投稿一覧（続きの読み方はタイムラインと同じ）")
 	@GetMapping("/users/{username}/posts")
 	public TimelineResponse posts(@AuthenticationPrincipal Long userId, @PathVariable String username,
 			@RequestParam(required = false) Long beforeId) {
 		return timelineService.ofUser(userId, username, beforeId);
 	}
 
+	@Operation(summary = "自分のプロフィールを編集する")
 	@PutMapping(path = "/profile", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 	public ProfileResponse update(@AuthenticationPrincipal Long userId, @Valid @ModelAttribute ProfileRequest request) {
 		return profileService.update(userId, request);
