@@ -14,6 +14,7 @@ import { fetchProfile, fetchUserPosts, setFollow } from '@/api/users';
 import type { Profile } from '@/api/users';
 import BackButton from '@/components/BackButton';
 import ConfirmDialog from '@/components/ConfirmDialog';
+import LoadError from '@/components/LoadError';
 import PostList from '@/components/PostList';
 import PostModals from '@/components/PostModals';
 import type { PostModal } from '@/components/PostModals';
@@ -21,6 +22,7 @@ import UserAvatar from '@/components/UserAvatar';
 import { useAuth } from '@/contexts/AuthContext';
 import { useShowError } from '@/contexts/NoticeContext';
 import { usePostList } from '@/hooks/usePostList';
+import { useReload } from '@/hooks/useReload';
 
 /** プロフィール画面（画面設計書 2.7）。自分にはプロフィール編集と投稿、ほかの人にはフォローのボタンを出す */
 export default function ProfilePage() {
@@ -30,6 +32,7 @@ export default function ProfilePage() {
   const showError = useShowError();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [error, setError] = useState('');
+  const [reloadCount, reload] = useReload();
   const [submitting, setSubmitting] = useState(false);
   const [confirming, setConfirming] = useState(false);
 
@@ -48,7 +51,7 @@ export default function ProfilePage() {
     return () => {
       active = false;
     };
-  }, [username]);
+  }, [username, reloadCount]);
 
   const changeFollow = async (target: Profile, following: boolean) => {
     const state = await setFollow(target.username, following);
@@ -76,13 +79,13 @@ export default function ProfilePage() {
     return (
       <Card sx={{ px: 2.5, py: 2 }}>
         <BackButton />
-        <Box sx={{ textAlign: 'center', py: 4 }}>
-          {error ? (
-            <Typography color="text.secondary">{error}</Typography>
-          ) : (
+        {error ? (
+          <LoadError message={error} onReload={reload} />
+        ) : (
+          <Box sx={{ textAlign: 'center', py: 4 }}>
             <CircularProgress size={32} aria-label="読み込み中" />
-          )}
-        </Box>
+          </Box>
+        )}
       </Card>
     );
   }
@@ -162,8 +165,7 @@ function UserPosts({ username, own }: { username: string; own: boolean }) {
         list={list}
         emptyMessage="まだ投稿がありません"
         isEditable={() => own}
-        onEdit={(post) => setModal({ type: 'edit', post })}
-        onDelete={(post) => setModal({ type: 'delete', post })}
+        onOpenModal={setModal}
       />
       <PostModals modal={modal} list={list} onCreated={() => void list.load()} onClose={() => setModal(null)} />
     </>

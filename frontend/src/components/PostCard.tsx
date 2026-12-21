@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { MouseEvent } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router';
 
@@ -10,19 +11,23 @@ import type { Post } from '@/api/posts';
 import PostActions from '@/components/PostActions';
 import PostBody from '@/components/PostBody';
 import PostHeader from '@/components/PostHeader';
+import type { PostModal } from '@/components/PostModals';
 import { formatDate } from '@/utils/format';
 
 type Props = {
   post: Post;
   /** 編集・削除のボタンを出すか */
   editable: boolean;
-  onLikeChange: (state: LikeState) => void;
-  onEdit: () => void;
-  onDelete: () => void;
+  onLikeChange: (postId: number, state: LikeState) => void;
+  onOpenModal?: (modal: PostModal) => void;
 };
 
-/** 投稿カード（画面設計書 2.4・2.7）。押すと投稿詳細画面へ、ユーザー名を押すとプロフィール画面へ移る */
-export default function PostCard({ post, editable, onLikeChange, onEdit, onDelete }: Props) {
+/**
+ * 投稿カード（画面設計書 2.4・2.7）。押すと投稿詳細画面へ、ユーザー名を押すとプロフィール画面へ移る。
+ * memo を付けると、渡されたものが変わらなければ描き直さない。1件にいいねしたときに、一覧の全部を描き直して遅くなるのを防ぐ。
+ * そのため、onLikeChange と onOpenModal には、画面を描くたびに作り直さない関数を渡す
+ */
+export default memo(function PostCard({ post, editable, onLikeChange, onOpenModal }: Props) {
   const navigate = useNavigate();
   const detailPath = `/posts/${post.id}`;
 
@@ -56,13 +61,17 @@ export default function PostCard({ post, editable, onLikeChange, onEdit, onDelet
 
       <PostBody post={post} />
 
-      <PostActions post={post} onLikeChange={onLikeChange} onComment={() => navigate(detailPath)}>
+      <PostActions
+        post={post}
+        onLikeChange={(state) => onLikeChange(post.id, state)}
+        onComment={() => navigate(detailPath)}
+      >
         {editable && (
           <>
-            <Button size="small" variant="outlined" onClick={onEdit}>
+            <Button size="small" variant="outlined" onClick={() => onOpenModal?.({ type: 'edit', post })}>
               編集
             </Button>
-            <Button size="small" variant="outlined" color="error" onClick={onDelete}>
+            <Button size="small" variant="outlined" color="error" onClick={() => onOpenModal?.({ type: 'delete', post })}>
               削除
             </Button>
           </>
@@ -70,4 +79,4 @@ export default function PostCard({ post, editable, onLikeChange, onEdit, onDelet
       </PostActions>
     </Card>
   );
-}
+});

@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Ref } from 'react';
 
-import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CircularProgress from '@mui/material/CircularProgress';
 import Stack from '@mui/material/Stack';
@@ -12,10 +10,13 @@ import Typography from '@mui/material/Typography';
 import { getErrorMessage } from '@/api/axios';
 import { deleteComment, fetchComments } from '@/api/comments';
 import type { Comment } from '@/api/comments';
+import type { LikeState } from '@/api/likes';
 import CommentForm from '@/components/CommentForm';
 import CommentItem from '@/components/CommentItem';
 import ConfirmDialog from '@/components/ConfirmDialog';
+import LoadError from '@/components/LoadError';
 import { useAuth } from '@/contexts/AuthContext';
+import { useReload } from '@/hooks/useReload';
 import { arrangeComments, removeWithReplies } from '@/utils/comments';
 
 type Props = {
@@ -31,12 +32,13 @@ export default function CommentSection({ postId, inputRef, onCountChange }: Prop
   // 読み込みが終わるまでは null
   const [comments, setComments] = useState<Comment[] | null>(null);
   const [error, setError] = useState('');
+  const [reloadCount, reload] = useReload();
   // 返信の入力欄を開いているコメントと、削除の確認をしているコメント
   const [replyingTo, setReplyingTo] = useState<number | null>(null);
   const [deleting, setDeleting] = useState<Comment | null>(null);
   const arranged = useMemo(() => arrangeComments(comments ?? []), [comments]);
 
-  const load = useCallback(() => {
+  useEffect(() => {
     // 画面を離れたあとに届いた結果は、使わない
     let active = true;
     setComments(null);
@@ -50,9 +52,7 @@ export default function CommentSection({ postId, inputRef, onCountChange }: Prop
     return () => {
       active = false;
     };
-  }, [postId]);
-
-  useEffect(load, [load]);
+  }, [postId, reloadCount]);
 
   // 投稿の「コメント 3」の数を、いつも一覧の件数と同じにする
   const count = comments?.length;
@@ -61,6 +61,11 @@ export default function CommentSection({ postId, inputRef, onCountChange }: Prop
   }, [count, onCountChange]);
 
   const update = (change: (before: Comment[]) => Comment[]) => setComments((before) => before && change(before));
+
+  // CommentItem を描き直さずに済むよう、いつも同じ関数を渡す
+  const handleLikeChange = useCallback((id: number, state: LikeState) => {
+    setComments((before) => before && before.map((c) => (c.id === id ? { ...c, ...state } : c)));
+  }, []);
 
   const handleAdded = (comment: Comment) => {
     update((before) => [...before, comment]);
@@ -73,20 +78,7 @@ export default function CommentSection({ postId, inputRef, onCountChange }: Prop
     setDeleting(null);
   };
 
-  if (error) {
-    return (
-      <Alert
-        severity="error"
-        action={
-          <Button color="inherit" size="small" onClick={load}>
-            再読み込み
-          </Button>
-        }
-      >
-        {error}
-      </Alert>
-    );
-  }
+  if (error) return <LoadError message={error} onReload={reload} />;
   if (!comments) {
     return (
       <Box sx={{ textAlign: 'center', py: 4 }}>
@@ -113,11 +105,9 @@ export default function CommentSection({ postId, inputRef, onCountChange }: Prop
           depth={depth}
           parent={parent}
           mine={comment.user.id === user?.id}
-          onLikeChange={(state) =>
-            update((before) => before.map((c) => (c.id === comment.id ? { ...c, ...state } : c)))
-          }
-          onReply={() => setReplyingTo(comment.id)}
-          onDelete={() => setDeleting(comment)}
+          onLikeChange={handleLikeChange}
+          onReply={setReplyingTo}
+          onDelete={setDeleting}
         >
           {replyingTo === comment.id && (
             <Box sx={{ mt: 1 }}>
