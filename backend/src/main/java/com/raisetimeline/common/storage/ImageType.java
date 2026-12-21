@@ -15,19 +15,26 @@ import com.raisetimeline.common.exception.InvalidImageException;
  */
 public enum ImageType {
 
-	JPEG(".jpg", new byte[] { (byte) 0xFF, (byte) 0xD8, (byte) 0xFF }),
-	PNG(".png", new byte[] { (byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n' });
+	JPEG(".jpg", "image/jpeg", new byte[] { (byte) 0xFF, (byte) 0xD8, (byte) 0xFF }),
+	PNG(".png", "image/png", new byte[] { (byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n' });
 
 	private final String extension;
+	private final String contentType;
 	private final byte[] signature;
 
-	ImageType(String extension, byte[] signature) {
+	ImageType(String extension, String contentType, byte[] signature) {
 		this.extension = extension;
+		this.contentType = contentType;
 		this.signature = signature;
 	}
 
 	public String extension() {
 		return extension;
+	}
+
+	/** ブラウザに画像の種類を伝える値（Content-Type） */
+	public String contentType() {
+		return contentType;
 	}
 
 	/** 画像が送られてきたか。ファイルを選んでいない入力欄は、名前の無い空のファイルとして届くことがある */

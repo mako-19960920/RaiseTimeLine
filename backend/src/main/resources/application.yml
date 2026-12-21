@@ -45,7 +45,13 @@ app:
     # API を呼んでよい画面の URL（開発中の Vite）
     allowed-origins: http://localhost:5174
   image:
-    # 画像を置くフォルダ（backend/uploads。Git の対象外）。AWS を使い始めるまでは、S3 の代わりにここへ置く
+    # 画像を置く S3 のバケットの名前。無ければ（空なら）、S3 の代わりに、下の upload-dir のフォルダに置く
+    s3-bucket: ${S3_BUCKET:}
+    # バケットがあるリージョン（東京）
+    s3-region: ap-northeast-1
+    # S3 に置いた画像の URL の頭に付ける、CloudFront の URL（https://xxxx.cloudfront.net）
+    base-url: ${IMAGE_BASE_URL:}
+    # S3 を使わないときに、画像を置くフォルダ（backend/uploads。Git の対象外）
     upload-dir: uploads
 
 server:

@@ -1,6 +1,8 @@
 # テストのときだけ使う設定（@ActiveProfiles("test")）
 app:
   image:
+    # 環境変数 S3_BUCKET があっても、テストでは本物の S3 を使わない
+    s3-bucket: ""
     # テストの画像は、開発用の uploads ではなく、build の中に置く（clean で消える）
     upload-dir: build/test-uploads
   jwt:

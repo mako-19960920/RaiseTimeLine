@@ -9,15 +9,12 @@ import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * 画像を PC のフォルダ（application.yml の app.image.upload-dir）に置く。
+ * 画像を PC のフォルダ（application.yml の app.image.upload-dir）に置く。AWS を使わないときの置き場所（ImageStorageConfig で決める）。
  * ファイル名は、ほかの人が推測できないランダムな名前（UUID）にする。利用者が付けた名前は使わない。
  */
-@Component
 public class LocalImageStorage implements ImageStorage {
 
 	/** 画像の URL の先頭。この URL で読めるようにする設定は WebConfig にある */
@@ -27,7 +24,7 @@ public class LocalImageStorage implements ImageStorage {
 
 	private final Path root;
 
-	public LocalImageStorage(@Value("${app.image.upload-dir}") Path uploadDir) {
+	public LocalImageStorage(Path uploadDir) {
 		this.root = uploadDir.toAbsolutePath().normalize();
 	}
 
