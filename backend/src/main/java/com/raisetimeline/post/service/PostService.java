@@ -12,7 +12,7 @@ import com.raisetimeline.common.exception.SaveFailedException;
 import com.raisetimeline.common.exception.UnauthorizedException;
 import com.raisetimeline.common.storage.ImageStorage;
 import com.raisetimeline.common.storage.ImageType;
-import com.raisetimeline.entity.Post;
+import com.raisetimeline.entity.User;
 import com.raisetimeline.post.dto.NewPostCountResponse;
 import com.raisetimeline.post.dto.PostRequest;
 import com.raisetimeline.post.dto.PostResponse;
@@ -55,12 +55,17 @@ public class PostService {
 	/** 投稿する */
 	public PostResponse create(Long userId, PostRequest request) {
 		// JWT は正しいが、ユーザーがもういないとき（開発用 DB を作り直したあと、など）
-		if (userMapper.findById(userId) == null) {
+		User user = userMapper.findById(userId);
+		if (user == null) {
 			throw new UnauthorizedException(LOGIN_REQUIRED);
 		}
 		String imageUrl = saveImage(request);
-		Post post = new Post();
+		// 応答に使う、投稿した人の情報も入れておき、追加したあとに読み直さない。いいねとコメントは、まだ0件
+		PostWithUser post = new PostWithUser();
 		post.setUserId(userId);
+		post.setUsername(user.getUsername());
+		post.setDisplayName(user.getDisplayName());
+		post.setIconImageUrl(user.getIconImageUrl());
 		post.setContent(request.content());
 		post.setImageUrl(imageUrl);
 		try {
@@ -69,7 +74,7 @@ public class PostService {
 			imageStorage.delete(imageUrl);
 			throw new SaveFailedException(SAVE_FAILED, e);
 		}
-		return get(userId, post.getId());
+		return PostResponse.from(post);
 	}
 
 	/** 投稿を1件返す。userId は見ている人（いいね済みかを調べるのに使う） */
@@ -100,10 +105,13 @@ public class PostService {
 		String oldImageUrl = post.getImageUrl();
 		String newImageUrl = saveImage(request);
 		String imageUrl = newImageUrl == null && !request.wantsImageRemoved() ? oldImageUrl : newImageUrl;
+		// いいね数などは、上で読んだものを応答に使い、変えたあとに読み直さない
+		post.setContent(request.content());
+		post.setImageUrl(imageUrl);
 
 		int updated;
 		try {
-			updated = postMapper.update(id, request.content(), imageUrl);
+			updated = postMapper.update(post);
 		} catch (RuntimeException e) {
 			imageStorage.delete(newImageUrl);
 			throw new SaveFailedException(SAVE_FAILED, e);
@@ -116,7 +124,7 @@ public class PostService {
 		if (oldImageUrl != null && !oldImageUrl.equals(imageUrl)) {
 			imageStorage.delete(oldImageUrl);
 		}
-		return get(userId, id);
+		return PostResponse.from(post);
 	}
 
 	/** 自分の投稿を削除する。画像も消す */

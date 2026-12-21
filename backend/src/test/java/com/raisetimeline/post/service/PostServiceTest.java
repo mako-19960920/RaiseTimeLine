@@ -77,7 +77,7 @@ class PostServiceTest {
 
 	@Test
 	void 編集をDBに書けなければ新しい画像だけを消し古い画像は残す() {
-		given(postMapper.update(any(), any(), any())).willThrow(new DataAccessResourceFailureException("DB が止まった"));
+		given(postMapper.update(any())).willThrow(new DataAccessResourceFailureException("DB が止まった"));
 
 		assertThatThrownBy(() -> postService.update(1L, 10L, request)).isInstanceOf(SaveFailedException.class);
 		verify(imageStorage).delete(NEW_URL);
@@ -86,7 +86,7 @@ class PostServiceTest {
 
 	@Test
 	void 編集の途中で投稿が削除されたら新しい画像を消して404() {
-		given(postMapper.update(any(), any(), any())).willReturn(0);
+		given(postMapper.update(any())).willReturn(0);
 
 		assertThatThrownBy(() -> postService.update(1L, 10L, request))
 				.isInstanceOf(ResourceNotFoundException.class)

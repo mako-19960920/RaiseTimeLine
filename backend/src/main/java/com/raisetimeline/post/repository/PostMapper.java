@@ -53,18 +53,22 @@ public interface PostMapper {
 	@Select("SELECT EXISTS (SELECT 1 FROM posts WHERE id = #{id})")
 	boolean existsById(Long id);
 
-	/** 投稿を追加する。追加したあと、post の id に、DB が付けた番号が入る */
+	/** 投稿を追加する。追加したあと、post の id と日時に、DB が付けた番号と日時が入る（読み直さなくてよいように） */
 	@Insert("INSERT INTO posts (user_id, content, image_url) VALUES (#{userId}, #{content}, #{imageUrl})")
-	@Options(useGeneratedKeys = true, keyProperty = "id", keyColumn = "id")
+	@Options(useGeneratedKeys = true, keyProperty = "id,createdAt,updatedAt", keyColumn = "id,created_at,updated_at")
 	void insert(Post post);
 
-	/** 投稿の本文と画像を変える。更新日時も新しくする（「編集済み」の表示に使う）。変えた行の数を返す */
+	/**
+	 * 投稿の本文と画像を変える。更新日時も新しくする（「編集済み」の表示に使う）。変えた行の数を返す。
+	 * 変えたあと、post の updatedAt に、DB が付けた日時が入る（読み直さなくてよいように）
+	 */
 	@Update("""
 			UPDATE posts
 			SET content = #{content}, image_url = #{imageUrl}, updated_at = NOW()
 			WHERE id = #{id}
 			""")
-	int update(@Param("id") Long id, @Param("content") String content, @Param("imageUrl") String imageUrl);
+	@Options(useGeneratedKeys = true, keyProperty = "updatedAt", keyColumn = "updated_at")
+	int update(Post post);
 
 	/** 投稿を削除する。コメントといいねは、DB が一緒に消す（ON DELETE CASCADE） */
 	@Delete("DELETE FROM posts WHERE id = #{id}")
