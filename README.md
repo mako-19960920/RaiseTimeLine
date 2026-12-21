@@ -77,7 +77,8 @@ RaiseTimeLine/
 │   ├── screen-design.md         # 画面設計書
 │   ├── database-design.md       # データベース設計書
 │   ├── tech-stack.md            # 技術スタック
-│   └── infrastructure.md        # インフラ構成
+│   ├── infrastructure.md        # インフラ構成
+│   └── testing.md               # テストの考え方
 ├── prototype/         # プロトタイプ (HTML / CSS / JavaScript)
 │   ├── index.html               # 全画面の HTML（ブラウザで開くだけで動く）
 │   ├── style.css                # スタイル
@@ -477,6 +478,7 @@ ER 図・テーブル定義・インデックス・制約は [docs/database-desi
 | [docs/database-design.md](docs/database-design.md) | データベース設計書（ER 図・テーブル定義・インデックス・制約） |
 | [docs/tech-stack.md](docs/tech-stack.md) | 技術スタック |
 | [docs/infrastructure.md](docs/infrastructure.md) | インフラ構成（AWS 構成図・サービス一覧・デプロイ手順） |
+| [docs/testing.md](docs/testing.md) | テストの考え方（種類・視点・書き方・今あるテスト） |
 
 ## 開発の進め方
 

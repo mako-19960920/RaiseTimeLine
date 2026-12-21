@@ -52,7 +52,7 @@
 ```
 1. GitHub Issueを作成 (gh issue create)
 2. ブランチを作成 (git checkout -b feature/#<issue番号>-説明)
-3. 実装・コミット
+3. 実装とテストをセットで作り、コミット
 4. リモートにプッシュ (git push -u origin <ブランチ名>)
 5. Pull Requestを作成 (gh pr create)
 6. ユーザーの確認後にマージ (gh pr merge)
@@ -83,6 +83,7 @@ X（旧 Twitter）のような、テキスト中心のタイムライン型 SNS 
 | `docs/database-design.md` | データベース設計書（ER 図・テーブル定義・インデックス・制約） |
 | `docs/tech-stack.md` | 技術スタック |
 | `docs/infrastructure.md` | インフラ構成（AWS） |
+| `docs/testing.md` | テストの考え方（種類・視点・書き方・今あるテスト） |
 
 - 設計書は、講義と同じ形・同じ文言にそろえている。講義の文言を変えるときは、理由をユーザーに説明してから変える
 - 機能定義書は、7つとも5章の形（機能概要・機能要件・ユースケース・バリデーションルール・エラーケース）にする
