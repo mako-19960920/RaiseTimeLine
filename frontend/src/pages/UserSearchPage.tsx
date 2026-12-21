@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
-import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -13,8 +12,10 @@ import { getErrorMessage } from '@/api/axios';
 import { fetchRecommendedUsers, searchUsers } from '@/api/users';
 import type { UserSearchPage as SearchPage } from '@/api/users';
 import BackButton from '@/components/BackButton';
+import LoadError from '@/components/LoadError';
 import LoadMore from '@/components/LoadMore';
 import UserList from '@/components/UserList';
+import { useReload } from '@/hooks/useReload';
 
 /** 入力が止まってから検索するまでの時間（ミリ秒）。1文字ごとに API を呼ばないため */
 const SEARCH_DELAY = 300;
@@ -33,6 +34,7 @@ export default function UserSearchPage() {
   // 表示している結果と、その検索語。次の結果が届くまでは、前の結果を出したままにする
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState('');
+  const [reloadCount, reload] = useReload();
 
   useEffect(() => {
     const next = input.trim();
@@ -55,7 +57,7 @@ export default function UserSearchPage() {
     return () => {
       active = false;
     };
-  }, [query]);
+  }, [query, reloadCount]);
 
   return (
     <Stack spacing={2}>
@@ -78,7 +80,7 @@ export default function UserSearchPage() {
         />
       </Card>
 
-      {error && <Alert severity="error">{error}</Alert>}
+      {error && <LoadError message={error} onReload={reload} />}
       {!error && !result && (
         <Box sx={{ textAlign: 'center', py: 4 }}>
           <CircularProgress size={32} aria-label="読み込み中" />

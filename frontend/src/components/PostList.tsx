@@ -1,6 +1,5 @@
 import type { Ref } from 'react';
 
-import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -8,7 +7,9 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
 import type { Post } from '@/api/posts';
+import LoadError from '@/components/LoadError';
 import PostCard from '@/components/PostCard';
+import type { PostModal } from '@/components/PostModals';
 import type { PostListState } from '@/hooks/usePostList';
 
 type Props = {
@@ -17,8 +18,8 @@ type Props = {
   emptyMessage: string;
   /** 編集・削除のボタンを出す投稿か。渡さなければ、どの投稿にも出さない */
   isEditable?: (post: Post) => boolean;
-  onEdit?: (post: Post) => void;
-  onDelete?: (post: Post) => void;
+  /** 編集・削除のボタンを押したときに、モーダルを開く */
+  onOpenModal?: (modal: PostModal) => void;
   /**
    * 無限スクロールの目印（センチネル）に付ける ref。目印を見張って続きを読むのは、渡した側（useTimeline）。
    * 渡さなければ（プロフィール画面）、目印の代わりに「もっと見る」ボタンを出す
@@ -27,7 +28,7 @@ type Props = {
 };
 
 /** 投稿カードの一覧と、読み込み中・エラーの表示（タイムラインとプロフィール画面で共通） */
-export default function PostList({ list, emptyMessage, isEditable, onEdit, onDelete, sentinelRef }: Props) {
+export default function PostList({ list, emptyMessage, isEditable, onOpenModal, sentinelRef }: Props) {
   const { posts, hasMore, loading, error, load, update } = list;
   // 読み込み中とエラーのときは、続きを読まない（同じ続きを重ねて読まないため。エラーのときは「再読み込み」で読む）
   const canLoadMore = hasMore && !loading && !error;
@@ -39,24 +40,12 @@ export default function PostList({ list, emptyMessage, isEditable, onEdit, onDel
           key={post.id}
           post={post}
           editable={isEditable?.(post) ?? false}
-          onLikeChange={(state) => update(post.id, state)}
-          onEdit={() => onEdit?.(post)}
-          onDelete={() => onDelete?.(post)}
+          onLikeChange={update}
+          onOpenModal={onOpenModal}
         />
       ))}
 
-      {error && (
-        <Alert
-          severity="error"
-          action={
-            <Button color="inherit" size="small" onClick={() => void load(error.beforeId)}>
-              再読み込み
-            </Button>
-          }
-        >
-          {error.message}
-        </Alert>
-      )}
+      {error && <LoadError message={error.message} onReload={() => void load(error.beforeId)} />}
       {loading && (
         <Box sx={{ textAlign: 'center', py: 2 }}>
           <CircularProgress size={32} aria-label="読み込み中" />

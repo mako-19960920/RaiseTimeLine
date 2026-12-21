@@ -16,9 +16,11 @@ import { fetchMe } from '@/api/auth';
 import type { UserResponse } from '@/api/auth';
 import { getErrorMessage } from '@/api/axios';
 import { updateProfile } from '@/api/users';
+import LoadError from '@/components/LoadError';
 import UserAvatar from '@/components/UserAvatar';
 import { useAuth } from '@/contexts/AuthContext';
 import { useObjectUrl } from '@/hooks/useObjectUrl';
+import { useReload } from '@/hooks/useReload';
 import {
   charCount,
   IMAGE_TYPES,
@@ -35,9 +37,11 @@ export default function ProfileEditPage() {
   const navigate = useNavigate();
   const [me, setMe] = useState<UserResponse | null>(null);
   const [error, setError] = useState('');
+  const [reloadCount, reload] = useReload();
 
   useEffect(() => {
     let active = true;
+    setError('');
     fetchMe()
       .then((found) => active && setMe(found))
       .catch(
@@ -47,7 +51,7 @@ export default function ProfileEditPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadCount]);
 
   return (
     <Card sx={{ px: 2.5, py: 2 }}>
@@ -64,15 +68,11 @@ export default function ProfileEditPage() {
           プロフィール編集
         </Typography>
       </Stack>
-      {me ? (
-        <ProfileForm me={me} />
-      ) : (
+      {me && <ProfileForm me={me} />}
+      {error && <LoadError message={error} onReload={reload} />}
+      {!me && !error && (
         <Box sx={{ textAlign: 'center', py: 4 }}>
-          {error ? (
-            <Typography color="text.secondary">{error}</Typography>
-          ) : (
-            <CircularProgress size={32} aria-label="読み込み中" />
-          )}
+          <CircularProgress size={32} aria-label="読み込み中" />
         </Box>
       )}
     </Card>

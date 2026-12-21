@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { ReactNode } from 'react';
 
 import Button from '@mui/material/Button';
@@ -23,15 +24,18 @@ type Props = {
   parent?: Comment;
   /** 自分のコメントか（削除のボタンを出す） */
   mine: boolean;
-  onLikeChange: (state: LikeState) => void;
-  onReply: () => void;
-  onDelete: () => void;
+  onLikeChange: (commentId: number, state: LikeState) => void;
+  onReply: (commentId: number) => void;
+  onDelete: (comment: Comment) => void;
   /** 下に出すもの（返信の入力欄） */
   children?: ReactNode;
 };
 
-/** コメント・返信の1件（画面設計書 2.6） */
-export default function CommentItem({
+/**
+ * コメント・返信の1件（画面設計書 2.6）。
+ * PostCard と同じく、memo を付けて、変わった1件だけを描き直す。関数は、画面を描くたびに作り直さないものを渡す
+ */
+export default memo(function CommentItem({
   comment,
   depth,
   parent,
@@ -62,13 +66,13 @@ export default function CommentItem({
           likeCount={comment.likeCount}
           liked={comment.liked}
           onToggle={(liked) => setCommentLike(comment.id, liked)}
-          onChange={onLikeChange}
+          onChange={(state) => onLikeChange(comment.id, state)}
         />
-        <Button size="small" onClick={onReply}>
+        <Button size="small" onClick={() => onReply(comment.id)}>
           返信
         </Button>
         {mine && (
-          <Button size="small" color="error" onClick={onDelete} sx={{ ml: 'auto' }}>
+          <Button size="small" color="error" onClick={() => onDelete(comment)} sx={{ ml: 'auto' }}>
             削除
           </Button>
         )}
@@ -76,4 +80,4 @@ export default function CommentItem({
       {children}
     </Card>
   );
-}
+});

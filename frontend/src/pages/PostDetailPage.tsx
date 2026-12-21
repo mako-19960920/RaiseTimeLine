@@ -12,19 +12,22 @@ import { fetchPost } from '@/api/posts';
 import type { Post } from '@/api/posts';
 import BackButton from '@/components/BackButton';
 import CommentSection from '@/components/CommentSection';
+import LoadError from '@/components/LoadError';
 import PostActions from '@/components/PostActions';
 import PostBody from '@/components/PostBody';
 import PostHeader from '@/components/PostHeader';
+import { useReload } from '@/hooks/useReload';
 import { formatDate } from '@/utils/format';
 
 /**
  * 投稿詳細画面（画面設計書 2.6）。投稿と、コメント・返信を表示する。
- * 投稿の編集・削除は、この画面ではなくタイムラインから行う（投稿機能定義書 2.5）。
+ * 投稿の編集・削除は、この画面ではなく、タイムラインか自分のプロフィール画面で行う（投稿機能定義書 2.5）。
  */
 export default function PostDetailPage() {
   const { id = '' } = useParams();
   const [post, setPost] = useState<Post | null>(null);
   const [error, setError] = useState('');
+  const [reloadCount, reload] = useReload();
   const commentInput = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -39,7 +42,7 @@ export default function PostDetailPage() {
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [id, reloadCount]);
 
   const handleCommentCountChange = useCallback((commentCount: number) => {
     setPost((before) => before && { ...before, commentCount });
@@ -51,11 +54,7 @@ export default function PostDetailPage() {
         <Box sx={{ mb: 1 }}>
           <BackButton />
         </Box>
-        {error && (
-          <Typography color="text.secondary" align="center" sx={{ py: 4 }}>
-            {error}
-          </Typography>
-        )}
+        {error && <LoadError message={error} onReload={reload} />}
         {!error && !post && (
           <Box sx={{ textAlign: 'center', py: 4 }}>
             <CircularProgress size={32} aria-label="読み込み中" />

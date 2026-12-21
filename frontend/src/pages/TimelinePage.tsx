@@ -55,8 +55,7 @@ export default function TimelinePage() {
         sentinelRef={sentinelRef}
         emptyMessage={EMPTY_MESSAGES[tab]}
         isEditable={(post) => post.user.id === user?.id}
-        onEdit={(post) => setModal({ type: 'edit', post })}
-        onDelete={(post) => setModal({ type: 'delete', post })}
+        onOpenModal={setModal}
       />
 
       {/* 投稿したあとは、その間に増えたほかの人の投稿も出るよう、最新から読み直す */}
