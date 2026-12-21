@@ -35,7 +35,8 @@ X/Twitter風のテキストベースSNS Webアプリケーション。
 ```
 RaiseTimeLine/
 ├── frontend/          # フロントエンド (React + Vite)
-│   ├── vite.config.ts           # ポート 5174 と、/api・/images の転送先
+│   ├── vite.config.ts           # ポート 5174 と、/api・/images の転送先、テストの設定
+│   ├── scripts/vitest.mjs       # npm test から動く、テストの起動スクリプト
 │   └── src/
 │       ├── main.tsx、App.tsx    # 入口と、URL と画面の対応
 │       ├── theme.ts             # 色や文字（Material UI のテーマ）
@@ -44,7 +45,8 @@ RaiseTimeLine/
 │       ├── contexts/            # ログインの状態と、エラーの表示
 │       ├── hooks/               # 投稿の一覧の読み込み、新しい投稿のお知らせなど、画面で共通の処理
 │       ├── api/                 # API の呼び出し
-│       └── utils/               # 入力チェック、localStorage への保存、トークンの更新の順番待ち、コメントの並べ替え
+│       ├── utils/               # 入力チェック、localStorage への保存、トークンの更新の順番待ち、コメントの並べ替え
+│       └── test/setup.ts        # テストの準備（テストは、対象のファイルの隣に *.test.ts で置く）
 ├── backend/           # バックエンド (Spring Boot)
 │   └── src/main/
 │       ├── java/com/raisetimeline/
@@ -331,12 +333,17 @@ cd backend
 - Docker が止まっていると、テストは飛ばされずに失敗します（見た目だけ成功するのを防ぐため）
 - 最後に「テストの結果：N 件（成功・失敗・飛ばした）」が出ます
 
-フロントエンド（型のチェックとビルド。自動テストはまだ無い）：
+フロントエンド：
 
 ```powershell
 cd frontend
-npm run build
+npm test         # 自動テスト
+npm run build    # 型のチェックとビルド
 ```
+
+- DB・API・画面のサーバーが動いていなくても、テストできます
+- 最後に「Tests  N passed」が出れば、すべて成功です。失敗したテストがあると、「N failed」と、その名前と理由が出ます
+- 新しいライブラリが足されたあとは、画面のサーバーを止めてから、先に `npm ci` を動かします
 
 ### ポート（変えないこと）
 
