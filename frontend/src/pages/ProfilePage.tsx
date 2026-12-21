@@ -15,12 +15,14 @@ import type { Profile } from '@/api/users';
 import BackButton from '@/components/BackButton';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import PostList from '@/components/PostList';
+import PostModals from '@/components/PostModals';
+import type { PostModal } from '@/components/PostModals';
 import UserAvatar from '@/components/UserAvatar';
 import { useAuth } from '@/contexts/AuthContext';
 import { useShowError } from '@/contexts/NoticeContext';
 import { usePostList } from '@/hooks/usePostList';
 
-/** プロフィール画面（画面設計書 2.7）。自分にはプロフィール編集、ほかの人にはフォローのボタンを出す */
+/** プロフィール画面（画面設計書 2.7）。自分にはプロフィール編集と投稿、ほかの人にはフォローのボタンを出す */
 export default function ProfilePage() {
   const { username = '' } = useParams();
   const { user } = useAuth();
@@ -125,10 +127,7 @@ export default function ProfilePage() {
         </Stack>
       </Card>
 
-      <Typography component="h2" sx={{ fontWeight: 700 }}>
-        このユーザーの投稿
-      </Typography>
-      <UserPosts username={profile.username} />
+      <UserPosts username={profile.username} own={profile.id === user?.id} />
 
       {confirming && (
         <ConfirmDialog
@@ -142,8 +141,31 @@ export default function ProfilePage() {
   );
 }
 
-/** そのユーザーの投稿一覧。編集・削除はタイムラインから行うので、ここではボタンを出さない（投稿機能定義書 2.5） */
-function UserPosts({ username }: { username: string }) {
+/** そのユーザーの投稿一覧。自分のプロフィール画面（own）でだけ、投稿・編集・削除ができる */
+function UserPosts({ username, own }: { username: string; own: boolean }) {
   const list = usePostList(useCallback((beforeId?: number) => fetchUserPosts(username, beforeId), [username]));
-  return <PostList list={list} emptyMessage="まだ投稿がありません" />;
+  const [modal, setModal] = useState<PostModal>(null);
+
+  return (
+    <>
+      <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
+        <Typography component="h2" sx={{ fontWeight: 700 }}>
+          このユーザーの投稿
+        </Typography>
+        {own && (
+          <Button variant="contained" onClick={() => setModal({ type: 'create' })}>
+            + 投稿する
+          </Button>
+        )}
+      </Stack>
+      <PostList
+        list={list}
+        emptyMessage="まだ投稿がありません"
+        isEditable={() => own}
+        onEdit={(post) => setModal({ type: 'edit', post })}
+        onDelete={(post) => setModal({ type: 'delete', post })}
+      />
+      <PostModals modal={modal} list={list} onCreated={() => void list.load()} onClose={() => setModal(null)} />
+    </>
+  );
 }
