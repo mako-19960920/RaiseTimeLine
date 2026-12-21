@@ -61,7 +61,7 @@ RaiseTimeLine/
 │       │   ├── common/dto/、common/validation/  # 書いた人の情報と、文字数の数え方
 │       │   ├── config/          # Spring Security・Tomcat と、画像を表示するための設定
 │       │   └── entity/          # テーブルの1行を表すクラス
-│       └── resources/           # application.yml と、テーブルの作成（db/migration/）
+│       └── resources/           # application.yml と、テーブルの作成（db/migration/）、SQL（mapper/）
 ├── terraform/         # インフラ構成 (AWS / Terraform)
 ├── docs/              # 設計ドキュメント
 │   ├── requirements.md          # 要件定義書
