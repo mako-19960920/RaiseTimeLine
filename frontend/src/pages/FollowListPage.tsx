@@ -1,11 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 
-import Alert from '@mui/material/Alert';
-import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
-import CircularProgress from '@mui/material/CircularProgress';
 import Stack from '@mui/material/Stack';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
@@ -15,6 +11,7 @@ import { getErrorMessage } from '@/api/axios';
 import { fetchFollowList } from '@/api/users';
 import type { FollowTab, UserCard } from '@/api/users';
 import BackButton from '@/components/BackButton';
+import LoadMore from '@/components/LoadMore';
 import UserList from '@/components/UserList';
 
 const EMPTY_MESSAGES: Record<FollowTab, string> = {
@@ -57,20 +54,19 @@ function FollowList({ username, tab }: { username: string; tab: FollowTab }) {
   // 続きを読むときに付ける番号。続きが無ければ null
   const [nextBeforeId, setNextBeforeId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
-  // 読み込みのエラー。beforeId は、「再読み込み」で同じ読み込みをやり直すために持つ
-  const [error, setError] = useState<{ message: string; beforeId?: number } | null>(null);
+  const [error, setError] = useState('');
 
   /** beforeId があれば続きを読んで下に足し、無ければ最初から読む */
   const load = useCallback(
     async (beforeId?: number) => {
       setLoading(true);
-      setError(null);
+      setError('');
       try {
         const page = await fetchFollowList(username, tab, beforeId);
         setUsers((before) => (beforeId === undefined ? page.users : [...before, ...page.users]));
         setNextBeforeId(page.nextBeforeId);
       } catch (e) {
-        setError({ message: getErrorMessage(e, '一覧の読み込みに失敗しました。再度お試しください'), beforeId });
+        setError(getErrorMessage(e, '一覧の読み込みに失敗しました。再度お試しください'));
       }
       setLoading(false);
     },
@@ -84,35 +80,17 @@ function FollowList({ username, tab }: { username: string; tab: FollowTab }) {
   return (
     <>
       {users.length > 0 && <UserList users={users} />}
-      {error && (
-        <Alert
-          severity="error"
-          action={
-            <Button color="inherit" size="small" onClick={() => void load(error.beforeId)}>
-              再読み込み
-            </Button>
-          }
-        >
-          {error.message}
-        </Alert>
-      )}
-      {loading && (
-        <Box sx={{ textAlign: 'center', py: 2 }}>
-          <CircularProgress size={32} aria-label="読み込み中" />
-        </Box>
-      )}
       {!loading && !error && users.length === 0 && (
         <Typography color="text.secondary" align="center" sx={{ py: 4 }}>
           {EMPTY_MESSAGES[tab]}
         </Typography>
       )}
-      {!loading && !error && nextBeforeId !== null && (
-        <Box sx={{ textAlign: 'center' }}>
-          <Button variant="outlined" onClick={() => void load(nextBeforeId)}>
-            もっと見る
-          </Button>
-        </Box>
-      )}
+      <LoadMore
+        loading={loading}
+        error={error}
+        hasMore={nextBeforeId !== null}
+        onLoad={() => void load(nextBeforeId ?? undefined)}
+      />
     </>
   );
 }
