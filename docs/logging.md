@@ -2,7 +2,7 @@
 
 バックエンド（Spring Boot）が出すログの決まりをまとめた文書。障害が起きたときに、ログから「いつ・だれの・どのリクエストで・何が起きたか」をたどれるようにする。監視と障害対応の決まりは、運用監視設計書（作成予定）に書く。
 
-> **今の状態**：ログの形（JSON と文字）、環境ごとの切り替え、例外の文からもらさない設定（3・4・5・8 章）は作った。リクエストの追跡と認証のログ、投稿・コメントなどのログ（7・10 章の「未作成」）は、これから作る。作ったものから「10. 出すログの一覧」の「状態」を直す。
+> **今の状態**：ログの形（JSON と文字）、環境ごとの切り替え、例外の文からもらさない設定、リクエストの追跡と認証のログは作った。投稿・コメントなどのログ（「10.2」の「未作成」）は、これから作る。作ったものから「10. 出すログの一覧」の「状態」を直す。
 
 ## 1. 目的
 
@@ -57,7 +57,18 @@
 - 例外を渡すと、JSON では `error.type`・`error.message`・`error.stack_trace` に入り、スタックトレースも1行の JSON に収まる
 - リクエストの外（起動のときなど）のログは、トレース ID とユーザー ID が無いので、文字のログでは `[trace.id= user.id=]` と空になり、JSON では項目が出ない
 - `service.node` は、空（`{}`）で出る（Spring Boot の標準の動き。ノードの名前を設定していないため）
-- リクエストの終わりのログ（これから作る）は、上の項目に `http.request.method`・`url.path`・`http.response.status_code`・`event.duration` が足される
+
+リクエストの終わりのログの実際の出力（本番の形で、ログイン中に `GET /api/auth/me` を呼んだもの。実際は1行）：
+
+```json
+{"@timestamp":"2026-12-22T06:44:57.903813800Z","log":{"level":"INFO","logger":"com.raisetimeline.config.RequestLoggingFilter"},"process":{"pid":25528,"thread":{"name":"http-nio-8081-exec-5"}},"service":{"name":"raise-timeline-backend","environment":"production","node":{}},"message":"リクエストを処理しました","user":{"id":"2674"},"trace":{"id":"98b1ff3e699f4df3baf384323c2537f6"},"http":{"request":{"method":"GET"},"response":{"status_code":200}},"url":{"path":"/api/auth/me"},"event":{"duration":51409700},"ecs":{"version":"8.11"}}
+```
+
+同じ API を、開発の形で動かしているときに呼ぶと、次のようになる（`event.duration=3910500` は 3.9 ミリ秒）：
+
+```text
+2026-12-22T15:44:21.254+09:00  INFO 15560 --- [raise-timeline-backend] [nio-8081-exec-5] [trace.id=00acf8d3f6444b9b94c4b9317d72f51d user.id=2674] c.r.config.RequestLoggingFilter          : リクエストを処理しました http.request.method=GET url.path=/api/auth/me http.response.status_code=200 event.duration=3910500
+```
 
 ## 4. 環境ごとの切り替え
 
@@ -125,14 +136,15 @@
 
 | 順 | 動く所 | すること |
 | --- | --- | --- |
-| 1 | `RequestLoggingFilter`（新しく作る。`config` パッケージ） | 一番先に動くフィルター。トレース ID を作り、MDC の `trace.id` に入れる。応答のヘッダー `X-Request-Id` にも同じ値を入れる。時間を測り始める |
+| 1 | `RequestLoggingFilter`（`config` パッケージ） | 一番先に動くフィルター。トレース ID を作り、MDC の `trace.id` に入れる。応答のヘッダー `X-Request-Id` にも同じ値を入れる。時間を測り始める |
 | 2 | `JwtAuthenticationFilter`（`auth/security`） | アクセストークンが正しければ、ユーザー ID を MDC の `user.id` に入れる |
 | 3 | コントローラー・サービスなど | ここで出すログには、MDC の `trace.id`・`user.id` が自動で付く |
-| 4 | `RequestLoggingFilter` | 最後に、INFO で1行（メソッド・パス・ステータス・処理時間）を出し、MDC を空にする。例外のときも必ず空にする（スレッドは使い回されるので、次のリクエストに前の値が残らないように） |
+| 4 | `RequestLoggingFilter` | 最後に、INFO で1行（メソッド・パス・ステータス・処理時間）を出し、MDC を空にする。例外のときも必ず空にする（スレッドは使い回されるので、次のリクエストに前の値が残らないように）。例外がフィルターまで届いたときは、ステータスを 500 として出す（このあと Tomcat が 500 にするため） |
 
 - トレース ID は、32文字の16進数（W3C Trace Context の trace-id と同じ形）。リクエストごとに新しく作る
 - 外（ブラウザなど）から送られたトレース ID は使わない（ほかのリクエストのふりをされないように）。ALB・Nginx から受け取るかは、デプロイするときに考える
-- エラーで `/error`（`ApiErrorController`）に回った場合も、同じトレース ID が付くようにする（作るときにテストで確かめる）
+- エラーで `/error`（`ApiErrorController`）に回った場合は、Tomcat がフィルターをもう一度呼ぶ。そのときは新しい ID を作らず、元のリクエストのトレース ID とユーザー ID を MDC に戻す（リクエストの終わりのログは、元のリクエストで1回だけ出す）
+- 登録・ログイン・トークンの更新は、まだログインしていないリクエストなので、成功したときに結果のユーザー ID を MDC の `user.id` に入れる。そのあとのリクエストの終わりのログにも付く
 
 ## 8. 出さない情報
 
@@ -184,17 +196,17 @@
 
 | 場所 | レベル | message | 付ける項目 | 状態 |
 | --- | --- | --- | --- | --- |
-| `RequestLoggingFilter` | INFO | リクエストを処理しました | `http.request.method`・`url.path`・`http.response.status_code`・`event.duration` | 未作成 |
-| `JwtTokenProvider` | DEBUG | アクセストークンが正しくありません | `error.type`（例外の種類だけ） | 未作成 |
-| `AuthController`（登録） | INFO | ユーザーを登録しました | `event.action=user-register`・`user.id` | 未作成 |
-| `AuthController`（ログイン） | INFO | ログインしました | `event.action=user-login`・`user.id` | 未作成 |
-| `AuthController`（トークンの更新） | INFO | トークンを更新しました | `event.action=token-refresh`・`user.id` | 未作成 |
-| `AuthController`（ログアウト） | INFO | ログアウトしました | `event.action=user-logout` | 未作成 |
-| `AuthService`（ログイン） | WARN | ログインに失敗しました | `event.action=user-login-failed`（メールアドレスは出さない） | 未作成 |
-| `AuthService`（トークンの更新） | WARN | リフレッシュトークンが使えませんでした | `event.action=token-refresh-failed` | 未作成 |
+| `RequestLoggingFilter` | INFO | リクエストを処理しました | `http.request.method`・`url.path`・`http.response.status_code`・`event.duration` | 今ある |
+| `JwtTokenProvider` | DEBUG | アクセストークンが正しくありません | `error.type`（例外の種類だけ） | 今ある |
+| `AuthController`（登録） | INFO | ユーザーを登録しました | `event.action=user-register`・`user.id`（MDC） | 今ある |
+| `AuthController`（ログイン） | INFO | ログインしました | `event.action=user-login`・`user.id`（MDC） | 今ある |
+| `AuthController`（トークンの更新） | INFO | トークンを更新しました | `event.action=token-refresh`・`user.id`（MDC） | 今ある |
+| `AuthController`（ログアウト） | INFO | ログアウトしました | `event.action=user-logout` | 今ある |
+| `AuthService`（ログイン） | WARN | ログインに失敗しました | `event.action=user-login-failed`（メールアドレスは出さない） | 今ある |
+| `AuthService`（トークンの更新） | WARN | リフレッシュトークンが使えませんでした | `event.action=token-refresh-failed` | 今ある |
 
 - ログアウトは、もう使えないトークンでもエラーにしない決まりなので、WARN は出さない。WARN はトークンの更新のときだけ出す
-- 登録・ログイン・トークンの更新は、まだログインしていないリクエストなので、MDC の `user.id` は無い。結果のユーザー ID を `user.id` として付ける
+- 登録・ログイン・トークンの更新は、まだログインしていないリクエストなので、結果のユーザー ID を MDC の `user.id` に入れてから出す（「7. リクエストの追跡」）。key-value にしないのは、MDC の `user.id` と名前がぶつかって、JSON に同じ項目が2つ出ないようにするため
 
 ### 10.2 投稿・コメント・いいね・フォロー・プロフィール
 
@@ -213,7 +225,7 @@
 
 ### 10.3 エラー・画像（今あるもの）
 
-レベルは今のまま。作ったあとは、トレース ID とユーザー ID が付く。
+レベルは今のまま。トレース ID とユーザー ID が付く（`/error` に回ったときも、元のリクエストの値が付く）。
 
 | 場所 | レベル | message | 付ける項目 | 状態 |
 | --- | --- | --- | --- | --- |
@@ -252,9 +264,10 @@
 | `LOG_LEVEL` でレベルが切り替わり、`DEBUG` でも SQL と値が出ないか | 自動テスト（`LoggingConfigTest`・`ExceptionLeakTest`）。すべての Mapper のロガーが INFO のままかも見る |
 | 例外の文とスタックトレースに、メールアドレスなどの値が出ないか | 自動テスト（`ExceptionLeakTest`）。本物の DB で重複と CHECK の違反を起こし、例外の文と、実際に出る ERROR のログ（文字と JSON）を見る |
 | `logServerErrorDetail=false` でも、制約の名前で見分ける処理が動くか | 自動テスト（`ExceptionLeakTest`）。本物のサービスと DB で、「確かめたあと、同じ瞬間に…」の場合を起こす |
-| 1つのリクエストのログに同じトレース ID が付き、終わると MDC が空になるか | 自動テスト |
-| パスワード・トークン・メールアドレス・Cookie が、どのログにも出ないか | 自動テスト。登録・ログイン・トークンの更新・ログアウトを呼んで、出力を探す |
-| 成功のログが、サービスが例外で終わったときに出ないか | 自動テスト。サービスが例外を投げる場合（保存の失敗など）を作る |
+| 1つのリクエストのログに同じトレース ID が付き、終わると MDC が空になるか | 自動テスト（`RequestLoggingFilterTest`・`RequestLoggingApiTest`）。例外のときと、`/error` に回ったとき（`RequestLoggingHttpTest`。本物のサーバーで確かめる）も見る |
+| 処理時間がナノ秒か | 自動テスト（`RequestLoggingFilterTest`）。50 ミリ秒かかる処理で、50,000,000 以上になるかを見る |
+| パスワード・トークン・メールアドレス・Cookie が、どのログにも出ないか | 自動テスト（`RequestLoggingApiTest`）。登録・ログイン・トークンの更新・ログアウト・正しくないトークンを呼んで、ログの出来事と実際に出た文字の両方を探す |
+| 成功のログが、サービスが例外で終わったときに出ないか | 自動テスト。認証は `RequestLoggingApiTest`（ログインの失敗・使えないリフレッシュトークン）。投稿などは、作るときに足す |
 | 実際の出力 | `start-servers` スキルで起動して API を呼び、`logs/<日時>-backend.log` を見る |
 
 自動テストの一覧は、[テストの考え方](testing.md) の「5. 今あるテスト」に、作ったときに足す。

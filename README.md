@@ -379,7 +379,7 @@ TaskManagement（5433 / 8080 / 5173）と同時に動かせるよう、別の番
 
 ## API
 
-すべて `/api` の下に置き、JSON でやり取りします（画像を送るときは `multipart/form-data`）。ユーザー登録・ログイン・トークンの更新・ログアウト以外は、`Authorization: Bearer <アクセストークン>` のヘッダーが必要です。共通の決まりは [docs/requirements.md](docs/requirements.md) の「3.5 API 共通ルール」にあります。
+すべて `/api` の下に置き、JSON でやり取りします（画像を送るときは `multipart/form-data`）。ユーザー登録・ログイン・トークンの更新・ログアウト以外は、`Authorization: Bearer <アクセストークン>` のヘッダーが必要です。共通の決まりは [docs/requirements.md](docs/requirements.md) の「3.5 API 共通ルール」にあります。応答には、ヘッダー `X-Request-Id`（そのリクエストのログのトレース ID）が付きます。
 
 ### API 仕様書（Swagger UI）
 
