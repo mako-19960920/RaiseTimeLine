@@ -11,6 +11,11 @@ spring:
       # DB につなぐのを待つ時間（ミリ秒）。標準の30秒だと、DB が止まったときに、エラーが返るまで画面が30秒止まるため、5秒にする
       # ふつうは一瞬でつながるので、DB が動いているときの速さは変わらない
       connection-timeout: 5000
+      # PostgreSQL のエラーの文に、値の部分（Detail。例：Key (email)=(taro@example.com) や、行の中身）を入れない。
+      # 例外の文とスタックトレースから、メールアドレスなどがログにもれないようにする（ログ設計書 8.2）。
+      # 制約の名前（uq_users_email_lower など）は文に残るので、制約の名前で見分ける処理はそのまま動く
+      data-source-properties:
+        logServerErrorDetail: false
   # 起動するたびに、src/main/resources/db/migration の V1、V2 … のうち、まだ流していないものを流す
   flyway:
     enabled: true
@@ -63,6 +68,32 @@ app:
     base-url: ${IMAGE_BASE_URL:}
     # S3 を使わないときに、画像を置くフォルダ（backend/uploads。Git の対象外）
     upload-dir: uploads
+
+# ログ（ログ設計書 docs/logging.md）。出力先は標準出力だけ。書かなければ開発用になる
+logging:
+  structured:
+    format:
+      # ログの形。空なら読みやすい文字（開発）、AWS では環境変数 LOG_FORMAT=ecs で JSON（ECS 形式）にする
+      console: ${LOG_FORMAT:}
+    ecs:
+      service:
+        # JSON の service.environment。AWS では環境変数 APP_ENV=production にする（service.name は spring.application.name）
+        environment: ${APP_ENV:local}
+  pattern:
+    # 文字のログの形。Spring Boot の標準の形に、トレース ID・ユーザー ID（MDC）と、key-value（%kvp）を足したもの
+    console: "%clr(%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX}){faint} %clr(%5p) %clr(${PID:-}){magenta} %clr(--- %esb(){APPLICATION_NAME}%esb{APPLICATION_GROUP}[%15.15t] [trace.id=%X{trace.id} user.id=%X{user.id}]){faint} %clr(%-40.40logger{39}){cyan} %clr(:){faint} %m %kvp{NONE}%n%wEx"
+  level:
+    # このアプリのログのレベル。開発は DEBUG、AWS では環境変数 LOG_LEVEL=INFO にする
+    com.raisetimeline: ${LOG_LEVEL:DEBUG}
+    # DB を使う部品（Mapper）は、DEBUG でも INFO にする。MyBatis は DEBUG で SQL と値（メールアドレス・ハッシュなど）を出すため
+    com.raisetimeline.auth.repository: INFO
+    com.raisetimeline.comment.repository: INFO
+    com.raisetimeline.follow.repository: INFO
+    com.raisetimeline.like.repository: INFO
+    com.raisetimeline.post.repository: INFO
+    com.raisetimeline.profile.repository: INFO
+    com.raisetimeline.search.repository: INFO
+    com.raisetimeline.timeline.repository: INFO
 
 server:
   # TaskManagement（8080）と同時に動かせるよう、8081 にする

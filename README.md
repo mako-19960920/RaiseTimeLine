@@ -287,7 +287,7 @@ npm ci
 
 Claude Code に「起動して」と頼みます（サーバー起動スキル `.claude/skills/start-servers/` が動きます）。`docker compose up -d` や `gradlew bootRun` を直接動かさないでください（ポートの解放とログの記録が行われないため）。
 
-- 起動のログは `logs/` に日時付きで残ります
+- 起動のログは `logs/` に日時付きで残ります。API のログは `logs/<日時>-backend.log` です。ログの形と項目は [docs/logging.md](docs/logging.md) にあります
 - API は起動するときに、Flyway で開発用 DB のテーブルを最新にします（`backend/src/main/resources/db/migration/`）
 - 起動したら、ブラウザで `http://localhost:5174` を開きます。「新規登録はこちら」から登録して、ログインします
 
@@ -373,6 +373,9 @@ TaskManagement（5433 / 8080 / 5173）と同時に動かせるよう、別の番
 | `IMAGE_BASE_URL` | 画像の URL の頭に付ける CloudFront の URL。`S3_BUCKET` を書いたときは必ず書く |
 | `API_DOCS_ENABLED` | API 仕様書（Swagger UI）を出すか。AWS では `false`。書かなければ `true`（開発中はこのままでよい） |
 | `AWS_PROFILE` | PC の API が使う AWS CLI のプロファイル（`raisetimeline-app`）。EC2 では、EC2 に付けた IAM ロールを使うので書かない |
+| `LOG_LEVEL` | このアプリのログのレベル。AWS では `INFO`。書かなければ `DEBUG`（開発中はこのままでよい） |
+| `LOG_FORMAT` | ログの形。AWS では `ecs`（JSON）。書かなければ、読みやすい文字（開発中はこのままでよい） |
+| `APP_ENV` | JSON のログに入れる環境の名前。AWS では `production`。書かなければ `local` |
 
 ## API
 
