@@ -11,6 +11,7 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Configuration;
 
+import tools.jackson.core.StreamReadFeature;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -22,7 +23,8 @@ import tools.jackson.databind.json.JsonMapper;
  */
 public final class TestLogging {
 
-	private static final JsonMapper JSON = JsonMapper.builder().build();
+	/** 同じ名前の項目が2つある JSON は、読み取りのエラーにする（JSON として正しくないログに気づけるように） */
+	private static final JsonMapper JSON = JsonMapper.builder().enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION).build();
 
 	private TestLogging() {
 	}

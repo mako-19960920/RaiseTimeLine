@@ -1,5 +1,7 @@
 package com.raisetimeline.comment.controller;
 
+import static com.raisetimeline.LogCapture.mdc;
+import static com.raisetimeline.LogCapture.value;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
@@ -9,6 +11,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -27,9 +30,13 @@ import org.springframework.test.web.servlet.request.AbstractMockHttpServletReque
 import org.springframework.transaction.annotation.Transactional;
 
 import com.jayway.jsonpath.JsonPath;
+import com.raisetimeline.LogCapture;
 import com.raisetimeline.TestUsers;
 import com.raisetimeline.TestcontainersConfiguration;
 import com.raisetimeline.entity.User;
+
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.spi.ILoggingEvent;
 
 /**
  * コメント・返信と、コメントへのいいねの API のテスト。
@@ -55,6 +62,19 @@ class CommentApiTest {
 	private User hanako;
 	/** taro の投稿 */
 	private long postId;
+
+	/** このアプリのログを、出来事のまま受け取る（成功のログのテストで使う） */
+	private LogCapture logs;
+
+	@BeforeEach
+	void startLogCapture() {
+		logs = LogCapture.app();
+	}
+
+	@AfterEach
+	void stopLogCapture() {
+		logs.close();
+	}
 
 	@BeforeEach
 	void setUp() {
@@ -238,6 +258,35 @@ class CommentApiTest {
 		mockMvc.perform(delete("/api/comments/{id}", id)).andExpect(status().isUnauthorized());
 		mockMvc.perform(post("/api/comments/{id}/like", id)).andExpect(status().isUnauthorized());
 		mockMvc.perform(delete("/api/comments/{id}/like", id)).andExpect(status().isUnauthorized());
+	}
+
+	// ---------- 成功のログ（ログ設計書「10.2」） ----------
+
+	@Test
+	void コメントできたらINFOでコメントと投稿のIDを出し本文は出さない() throws Exception {
+		long id = idOf(comment(hanako, postId, "ログに出してはいけないコメント", null).andExpect(status().isCreated()));
+
+		ILoggingEvent event = logs.event("コメントしました");
+		assertThat(event.getLevel()).isEqualTo(Level.INFO);
+		assertThat(value(event, "event.action")).isEqualTo("comment-create");
+		assertThat(value(event, "comment.id")).isEqualTo(id);
+		assertThat(value(event, "post.id")).isEqualTo(postId);
+		assertThat(mdc(event, "user.id")).isEqualTo(String.valueOf(hanako.getId()));
+		assertThat(mdc(event, "trace.id")).matches("[0-9a-f]{32}");
+		assertThat(logs.everything()).doesNotContain("ログに出してはいけないコメント");
+	}
+
+	@Test
+	void ほかの人のコメントの削除は403で成功のログは出さず自分のコメントなら出す() throws Exception {
+		long id = idOf(comment(hanako, postId, "はなこのコメント", null));
+
+		perform(taro, delete("/api/comments/{id}", id)).andExpect(status().isForbidden());
+		assertThat(logs.messages()).doesNotContain("コメントを削除しました");
+
+		perform(hanako, delete("/api/comments/{id}", id)).andExpect(status().isNoContent());
+		ILoggingEvent event = logs.event("コメントを削除しました");
+		assertThat(value(event, "event.action")).isEqualTo("comment-delete");
+		assertThat(value(event, "comment.id")).isEqualTo(id);
 	}
 
 	// ---------- 手伝い ----------

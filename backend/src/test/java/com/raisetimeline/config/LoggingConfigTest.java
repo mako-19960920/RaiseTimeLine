@@ -84,6 +84,20 @@ class LoggingConfigTest {
 	}
 
 	@Test
+	void MDCとkeyvalueで名前の頭が同じでも1つの入れ子にまとまり同じ項目が2つ出ない(CapturedOutput output) {
+		TestLogging.configure("LOG_FORMAT=ecs");
+		MDC.put("user.id", "42");
+
+		// フォローのログは、MDC の user.id と、key-value の user.target.name を一緒に出す
+		log.atInfo().addKeyValue("user.target.name", "hanako").log("頭が同じ名前の確認");
+
+		// 同じ名前の項目が2つあると、TestLogging.json が読み取りのエラーにする
+		JsonNode json = TestLogging.json(output, "頭が同じ名前の確認");
+		assertThat(field(json, "user.id")).isEqualTo("42");
+		assertThat(field(json, "user.target.name")).isEqualTo("hanako");
+	}
+
+	@Test
 	void APP_ENVを書かなければ環境はlocal(CapturedOutput output) {
 		TestLogging.configure("LOG_FORMAT=ecs");
 

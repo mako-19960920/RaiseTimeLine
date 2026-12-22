@@ -180,17 +180,19 @@ void 同じ投稿に2回いいねしても1件だけ() throws Exception {
 | 分け方 | 種類 | クラス | 確かめること |
 | --- | --- | --- | --- |
 | API | 結合 | `*ApiTest`、`PostImageHttpTest` | API の応答と、そのあとの DB・画像の状態 |
-| コントローラー | 結合 | `PostControllerTest` | 投稿の API の入力チェック、ログインの確認、応答の形（`@WebMvcTest`。サービスはモックにし、DB は使わない） |
+| コントローラー | 結合 | `PostControllerTest` | 投稿の API の入力チェック、ログインの確認、応答の形、成功のログ（サービスが正常に戻ったときだけ出ること、本文と画像の URL が出ないこと）（`@WebMvcTest`。サービスはモックにし、DB は使わない） |
 | Mapper | 結合 | `TimelineMapperTest`、`FollowMapperTest` | SQL が、決めた範囲と順番でデータを読み書きすること |
 | テーブル | 結合 | `*TableTest` | DB の制約（文字数、重複、一緒に消えること）とインデックス |
 | SQL の回数 | 結合 | `SqlCountTest` | 件数が増えても、SQL の回数が増えないこと（N+1 問題） |
 | 設定 | 結合 | `MapperXmlTest`、`OpenApiConfigTest`、`OpenApiDisabledTest` | SQL の XML と Java がそろっていること、API 仕様書の設定 |
 | ログ | 結合 | `LoggingConfigTest`、`ExceptionLeakTest` | ログの形（文字・JSON）とレベルの切り替え、Mapper の SQL と値が出ないこと、例外の文と ERROR のログにメールアドレスなどがもれないこと、制約の名前で見分ける処理が本物の DB でも動くこと（[ログ設計書](logging.md)） |
 | リクエストの追跡 | 単体・結合 | `RequestLoggingFilterTest`（単体）、`RequestLoggingApiTest`、`RequestLoggingHttpTest` | トレース ID と `X-Request-Id`、終わると MDC が空になること（例外のときも）、処理時間がナノ秒であること、認証のログ（成功は INFO・失敗は WARN）、パスワード・トークン・Cookie・メールアドレスがログに出ないこと、`/error` に回ったときも同じトレース ID が付くこと（本物のサーバーで確かめる） |
+| 業務のログ | 結合 | `SuccessLogCommitTest`、`PostControllerTest`、`CommentApiTest`・`PostLikeApiTest`・`FollowApiTest`・`ProfileApiTest`（代表だけ） | 投稿・コメント・いいね・フォロー・プロフィールの成功のログ。ログを出す時点で DB の変更が確定していること（ログが出た瞬間に、別の接続で件数を読む）、失敗したときや DB が拒んだときは出ないこと、`trace.id`・`user.id`・`event.action`・ID が付くこと、本文・表示名・自己紹介・画像の URL が出ないこと（[ログ設計書](logging.md) の「9」「10.2」） |
 | サービス | 単体 | `*ServiceTest` | サービス9クラスの処理。正常系、権限、一覧の区切り、保存の失敗、同時に操作されたときの動き（モックを使う） |
 | 部品 | 単体 | `*ImageStorageTest`、`ImageStorageConfigTest`、`RefreshTokenCookieTest`、`JwtTokenProviderTest` | 画像の保存と削除、保存先の切り替え、Cookie の設定、アクセストークンの期限と鍵 |
 
 - 結合テストは、`PostControllerTest`・`LoggingConfigTest` のほかは、Docker で立てた使い捨ての PostgreSQL を使う（Testcontainers）。開発用の DB には触らない
+- `SuccessLogCommitTest` だけは、確定したかどうかを別の接続から見るために、テストを1つのトランザクションにまとめない（`@Transactional` を付けない）。作ったデータは、テストの終わりに自分で消す
 - ログのテストは、実際に出た文字を受け取って調べる（`OutputCaptureExtension`）か、ログの出来事をそのまま受け取って、レベル・key-value・MDC を調べる（`LogCapture`）。環境変数の代わりに、同じ名前の値を渡してログの設定を読み直す（`TestLogging`）
 - コントローラーと Mapper のテストは、代表だけを作っている。ほかのコントローラーと SQL は、DB までつないだ API のテストで確かめているためである
 - 本物の S3 には接続しない。`S3ImageStorageTest` は、モックで確かめる

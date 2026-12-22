@@ -1,5 +1,7 @@
 package com.raisetimeline.follow.controller;
 
+import static com.raisetimeline.LogCapture.mdc;
+import static com.raisetimeline.LogCapture.value;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
@@ -14,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -31,9 +34,12 @@ import org.springframework.test.web.servlet.request.AbstractMockHttpServletReque
 import org.springframework.transaction.annotation.Transactional;
 
 import com.jayway.jsonpath.JsonPath;
+import com.raisetimeline.LogCapture;
 import com.raisetimeline.TestUsers;
 import com.raisetimeline.TestcontainersConfiguration;
 import com.raisetimeline.entity.User;
+
+import ch.qos.logback.classic.spi.ILoggingEvent;
 
 /**
  * フォローの API と、フォロー中タイムラインのテスト（docs/features/profile.md の 2.3〜2.5、timeline.md の 2.2）。
@@ -57,6 +63,19 @@ class FollowApiTest {
 	private User taro;
 	private User hanako;
 	private User jiro;
+
+	/** このアプリのログを、出来事のまま受け取る（成功のログのテストで使う） */
+	private LogCapture logs;
+
+	@BeforeEach
+	void startLogCapture() {
+		logs = LogCapture.app();
+	}
+
+	@AfterEach
+	void stopLogCapture() {
+		logs.close();
+	}
 
 	@BeforeEach
 	void setUp() {
@@ -237,6 +256,24 @@ class FollowApiTest {
 		}
 		return newestFirst;
 	}
+	// ---------- 成功のログ（ログ設計書「10.2」） ----------
+
+	@Test
+	void フォローと解除ができたらINFOで相手のユーザー名を出し自分自身へのフォローでは出さない() throws Exception {
+		perform(taro, post("/api/users/hanako/follow")).andExpect(status().isOk());
+		perform(taro, delete("/api/users/hanako/follow")).andExpect(status().isOk());
+
+		ILoggingEvent follow = logs.event("フォローしました");
+		assertThat(value(follow, "event.action")).isEqualTo("user-follow");
+		assertThat(value(follow, "user.target.name")).isEqualTo("hanako");
+		assertThat(mdc(follow, "user.id")).isEqualTo(String.valueOf(taro.getId()));
+		assertThat(value(logs.event("フォローを解除しました"), "event.action")).isEqualTo("user-unfollow");
+
+		logs.clear();
+		perform(taro, post("/api/users/taro/follow")).andExpect(status().isBadRequest());
+		assertThat(logs.messages()).doesNotContain("フォローしました");
+	}
+
 
 	private void insertPost(User user, String content) {
 		jdbc.update("INSERT INTO posts (user_id, content) VALUES (?, ?)", user.getId(), content);
