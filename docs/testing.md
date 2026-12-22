@@ -186,11 +186,12 @@ void 同じ投稿に2回いいねしても1件だけ() throws Exception {
 | SQL の回数 | 結合 | `SqlCountTest` | 件数が増えても、SQL の回数が増えないこと（N+1 問題） |
 | 設定 | 結合 | `MapperXmlTest`、`OpenApiConfigTest`、`OpenApiDisabledTest` | SQL の XML と Java がそろっていること、API 仕様書の設定 |
 | ログ | 結合 | `LoggingConfigTest`、`ExceptionLeakTest` | ログの形（文字・JSON）とレベルの切り替え、Mapper の SQL と値が出ないこと、例外の文と ERROR のログにメールアドレスなどがもれないこと、制約の名前で見分ける処理が本物の DB でも動くこと（[ログ設計書](logging.md)） |
+| リクエストの追跡 | 単体・結合 | `RequestLoggingFilterTest`（単体）、`RequestLoggingApiTest`、`RequestLoggingHttpTest` | トレース ID と `X-Request-Id`、終わると MDC が空になること（例外のときも）、処理時間がナノ秒であること、認証のログ（成功は INFO・失敗は WARN）、パスワード・トークン・Cookie・メールアドレスがログに出ないこと、`/error` に回ったときも同じトレース ID が付くこと（本物のサーバーで確かめる） |
 | サービス | 単体 | `*ServiceTest` | サービス9クラスの処理。正常系、権限、一覧の区切り、保存の失敗、同時に操作されたときの動き（モックを使う） |
 | 部品 | 単体 | `*ImageStorageTest`、`ImageStorageConfigTest`、`RefreshTokenCookieTest`、`JwtTokenProviderTest` | 画像の保存と削除、保存先の切り替え、Cookie の設定、アクセストークンの期限と鍵 |
 
 - 結合テストは、`PostControllerTest`・`LoggingConfigTest` のほかは、Docker で立てた使い捨ての PostgreSQL を使う（Testcontainers）。開発用の DB には触らない
-- ログのテストは、出力を受け取って中身を調べる（`OutputCaptureExtension`）。環境変数の代わりに、同じ名前の値を渡してログの設定を読み直す（`TestLogging`）
+- ログのテストは、実際に出た文字を受け取って調べる（`OutputCaptureExtension`）か、ログの出来事をそのまま受け取って、レベル・key-value・MDC を調べる（`LogCapture`）。環境変数の代わりに、同じ名前の値を渡してログの設定を読み直す（`TestLogging`）
 - コントローラーと Mapper のテストは、代表だけを作っている。ほかのコントローラーと SQL は、DB までつないだ API のテストで確かめているためである
 - 本物の S3 には接続しない。`S3ImageStorageTest` は、モックで確かめる
 

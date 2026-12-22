@@ -1,5 +1,7 @@
 package com.raisetimeline.auth.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -25,6 +27,8 @@ public class AuthService {
 	static final String USERNAME_TAKEN = "このユーザー名は既に使用されています";
 	static final String LOGIN_FAILED = "メールアドレスまたはパスワードが正しくありません";
 	static final String LOGIN_REQUIRED = "ログインしてください";
+
+	private static final Logger log = LoggerFactory.getLogger(AuthService.class);
 
 	private final UserMapper userMapper;
 	private final PasswordEncoder passwordEncoder;
@@ -82,12 +86,21 @@ public class AuthService {
 		User user = userMapper.findByEmail(request.email());
 		if (user == null) {
 			passwordEncoder.matches(request.password(), dummyPasswordHash);
-			throw new UnauthorizedException(LOGIN_FAILED);
+			throw loginFailed();
 		}
 		if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
-			throw new UnauthorizedException(LOGIN_FAILED);
+			throw loginFailed();
 		}
 		return issueTokens(user);
+	}
+
+	/**
+	 * ログインの失敗を WARN で残し、401 の例外を返す。くり返されると、パスワードを当てようとする攻撃のおそれがあるため。
+	 * メールアドレスは個人情報なので出さない。どちらが違ったか（登録されていない・パスワード違い）も出さない
+	 */
+	private UnauthorizedException loginFailed() {
+		log.atWarn().addKeyValue("event.action", "user-login-failed").log("ログインに失敗しました");
+		return new UnauthorizedException(LOGIN_FAILED);
 	}
 
 	/**
@@ -99,7 +112,12 @@ public class AuthService {
 		return refreshTokenService.consume(refreshToken)
 				.map(userMapper::findById)
 				.map(this::issueTokens)
-				.orElseThrow(() -> new UnauthorizedException(LOGIN_REQUIRED));
+				.orElseThrow(() -> {
+					// 期限切れ・使用済みのトークン。くり返されると、盗まれたトークンを使われたおそれがあるので WARN にする。
+					// トークンは出さない。ログアウトは、もう使えないトークンでもエラーにしない決まりなので、ここでだけ出す
+					log.atWarn().addKeyValue("event.action", "token-refresh-failed").log("リフレッシュトークンが使えませんでした");
+					return new UnauthorizedException(LOGIN_REQUIRED);
+				});
 	}
 
 	/**

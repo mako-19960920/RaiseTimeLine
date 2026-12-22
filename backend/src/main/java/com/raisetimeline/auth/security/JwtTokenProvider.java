@@ -8,6 +8,8 @@ import java.util.Optional;
 
 import javax.crypto.SecretKey;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import com.raisetimeline.entity.User;
@@ -29,6 +31,8 @@ public class JwtTokenProvider {
 
 	/** HS256 の鍵は 256 ビット（32 バイト）以上が必要 */
 	private static final int MIN_SECRET_BYTES = 32;
+
+	private static final Logger log = LoggerFactory.getLogger(JwtTokenProvider.class);
 
 	private final SecretKey key;
 	private final JwtProperties properties;
@@ -76,6 +80,8 @@ public class JwtTokenProvider {
 			return Optional.of(Long.valueOf(claims.getSubject()));
 		} catch (JwtException | IllegalArgumentException e) {
 			// IllegalArgumentException は、空の文字列や、subject が数字でないとき
+			// 理由は、例外の種類（期限切れ・署名が違うなど）だけを出す。例外の文とトークンは出さない（ログ設計書 8.2）
+			log.atDebug().addKeyValue("error.type", e.getClass().getName()).log("アクセストークンが正しくありません");
 			return Optional.empty();
 		}
 	}
