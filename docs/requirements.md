@@ -140,3 +140,4 @@ AWS 構成の詳細は [インフラ構成](infrastructure.md) を参照。
 | [インフラ構成](infrastructure.md) | AWS 構成・デプロイ手順 |
 | [テストの考え方](testing.md) | テストの種類・視点・書き方・今あるテスト |
 | [ログ設計書](logging.md) | ログの形式・項目・レベル・リクエストの追跡・出さない情報 |
+| [運用監視設計書](monitoring.md) | 監視項目・SLI と SLO・RED メトリクス・アラートの閾値・障害対応・Runbook・ポストモーテム |
