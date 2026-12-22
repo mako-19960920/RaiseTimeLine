@@ -59,6 +59,7 @@ git diff --name-only main...HEAD
 | `docs/infrastructure.md` | インフラ構成 |
 | `docs/testing.md` | テストの考え方（種類・視点・書き方・今あるテスト） |
 | `docs/logging.md` | ログ設計書（形式・項目・レベル・リクエストの追跡・出さない情報・出すログの一覧） |
+| `docs/monitoring.md` | 運用監視設計書（目的と方針・監視項目と優先度・SLI と SLO・RED メトリクス・アラートと暫定の閾値・障害対応のフロー・Runbook・ポストモーテム・見直し） |
 | `README.md` | 全体のまとめ（主な機能・技術スタック・プロジェクト構成・できること・画面・API・ポート・秘密の値） |
 
 ### 2.1 画面
