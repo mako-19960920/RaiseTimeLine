@@ -80,7 +80,8 @@ RaiseTimeLine/
 │   ├── database-design.md       # データベース設計書
 │   ├── tech-stack.md            # 技術スタック
 │   ├── infrastructure.md        # インフラ構成
-│   └── testing.md               # テストの考え方
+│   ├── testing.md               # テストの考え方
+│   └── logging.md               # ログ設計書
 ├── prototype/         # プロトタイプ (HTML / CSS / JavaScript)
 │   ├── index.html               # 全画面の HTML（ブラウザで開くだけで動く）
 │   ├── style.css                # スタイル
@@ -486,6 +487,7 @@ ER 図・テーブル定義・インデックス・制約は [docs/database-desi
 | [docs/tech-stack.md](docs/tech-stack.md) | 技術スタック |
 | [docs/infrastructure.md](docs/infrastructure.md) | インフラ構成（AWS 構成図・サービス一覧・デプロイ手順） |
 | [docs/testing.md](docs/testing.md) | テストの考え方（種類・視点・書き方・今あるテスト） |
+| [docs/logging.md](docs/logging.md) | ログ設計書（形式・項目・レベル・リクエストの追跡・出さない情報・出すログの一覧） |
 
 ## 開発の進め方
 
