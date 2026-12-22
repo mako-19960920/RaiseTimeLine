@@ -2,7 +2,7 @@
 
 バックエンド（Spring Boot）が出すログの決まりをまとめた文書。障害が起きたときに、ログから「いつ・だれの・どのリクエストで・何が起きたか」をたどれるようにする。監視と障害対応の決まりは、運用監視設計書（作成予定）に書く。
 
-> **今の状態**：ログの形（JSON と文字）、環境ごとの切り替え、例外の文からもらさない設定、リクエストの追跡と認証のログは作った。投稿・コメントなどのログ（「10.2」の「未作成」）は、これから作る。作ったものから「10. 出すログの一覧」の「状態」を直す。
+> **今の状態**：ログの形（JSON と文字）、環境ごとの切り替え、例外の文からもらさない設定、リクエストの追跡と認証のログ、投稿・コメント・いいね・フォロー・プロフィールのログは、すべて作った（「10. 出すログの一覧」の「状態」がすべて「今ある」）。
 
 ## 1. 目的
 
@@ -190,7 +190,7 @@
 
 ## 10. 出すログの一覧
 
-「状態」の列：今ある＝今のコードにある／未作成＝これから作る。
+「状態」の列：今ある＝今のコードにある（ログを足したり変えたりしたら、この表も直す）。
 
 ### 10.1 リクエスト・認証
 
@@ -214,14 +214,27 @@
 
 | 場所 | レベル | message | 付ける項目 | 状態 |
 | --- | --- | --- | --- | --- |
-| `PostController` | INFO | 投稿しました／投稿を編集しました／投稿を削除しました | `event.action`（`post-create`・`post-update`・`post-delete`）・`post.id` | 未作成 |
-| `CommentController` | INFO | コメントしました／コメントを削除しました | `event.action`（`comment-create`・`comment-delete`）・`comment.id`（作成のときは `post.id` も） | 未作成 |
-| `LikeController` | INFO | いいねしました／いいねを取り消しました | `event.action`（`post-like`・`post-unlike`・`comment-like`・`comment-unlike`）・`post.id` か `comment.id` | 未作成 |
-| `FollowController` | INFO | フォローしました／フォローを解除しました | `event.action`（`user-follow`・`user-unfollow`）・`user.target.name`（相手のユーザー名） | 未作成 |
-| `ProfileController` | INFO | プロフィールを編集しました | `event.action=profile-update` | 未作成 |
+| `PostController` | INFO | 投稿しました／投稿を編集しました／投稿を削除しました | `event.action`（`post-create`・`post-update`・`post-delete`）・`post.id` | 今ある |
+| `CommentController` | INFO | コメントしました／コメントを削除しました | `event.action`（`comment-create`・`comment-delete`）・`comment.id`（作成のときは `post.id` も） | 今ある |
+| `LikeController` | INFO | いいねしました／いいねを取り消しました | `event.action`（`post-like`・`post-unlike`・`comment-like`・`comment-unlike`）・`post.id` か `comment.id` | 今ある |
+| `FollowController` | INFO | フォローしました／フォローを解除しました | `event.action`（`user-follow`・`user-unfollow`）・`user.target.name`（相手のユーザー名） | 今ある |
+| `ProfileController` | INFO | プロフィールを編集しました | `event.action=profile-update` | 今ある |
 
 - 読むだけの処理（タイムライン・投稿の一覧・検索・フォロー一覧など）は、リクエストの終わりのログで足りるので、足さない
 - フォローの相手は、API がユーザー名で受け取るので、ユーザー名で表す（公開している名前で、`url.path` にも入る）
+- だれが行ったかは、MDC の `user.id` で分かる（「7. リクエストの追跡」）。JSON では、`user.target.name` も `user.id` と同じ `user` の入れ子にまとまり、同じ項目が2つ出ることはない（下の実際の出力）
+- いいね・フォローは、すでにいいね済み・フォロー済みでもエラーにならず、成功を返す作り（取り消しも同じ）なので、そのときも成功のログが1行出る。ログの数は「いいねの操作が成功した回数」で、「いいねが増えた数」とは限らない
+- 失敗したとき（400・403・404・409、保存の失敗の 500）は、サービスが例外で終わるので、成功のログは出ない。リクエストの終わりのログ（ステータス付き）と、500 のときは ERROR のログだけが出る
+
+実際の出力（確認用のユーザーで投稿したとき。開発の形と本番の形）：
+
+```text
+2026-12-22T16:15:12.058+09:00  INFO 10644 --- [raise-timeline-backend] [io-8081-exec-10] [trace.id=73c9cbc797434069953fdbe6ade03a05 user.id=2675] c.r.post.controller.PostController       : 投稿しました event.action=post-create post.id=1531
+```
+
+```json
+{"@timestamp":"2026-12-22T07:16:06.992114100Z","log":{"level":"INFO","logger":"com.raisetimeline.follow.controller.FollowController"},"process":{"pid":16344,"thread":{"name":"http-nio-8081-exec-10"}},"service":{"name":"raise-timeline-backend","environment":"production","node":{}},"message":"フォローしました","user":{"id":"2679","target":{"name":"log_check_step4eb"}},"trace":{"id":"c8a6bcb6134e4b128d239dcdd06bf857"},"event":{"action":"user-follow"},"ecs":{"version":"8.11"}}
+```
 
 ### 10.3 エラー・画像（今あるもの）
 
@@ -267,7 +280,9 @@
 | 1つのリクエストのログに同じトレース ID が付き、終わると MDC が空になるか | 自動テスト（`RequestLoggingFilterTest`・`RequestLoggingApiTest`）。例外のときと、`/error` に回ったとき（`RequestLoggingHttpTest`。本物のサーバーで確かめる）も見る |
 | 処理時間がナノ秒か | 自動テスト（`RequestLoggingFilterTest`）。50 ミリ秒かかる処理で、50,000,000 以上になるかを見る |
 | パスワード・トークン・メールアドレス・Cookie が、どのログにも出ないか | 自動テスト（`RequestLoggingApiTest`）。登録・ログイン・トークンの更新・ログアウト・正しくないトークンを呼んで、ログの出来事と実際に出た文字の両方を探す |
-| 成功のログが、サービスが例外で終わったときに出ないか | 自動テスト。認証は `RequestLoggingApiTest`（ログインの失敗・使えないリフレッシュトークン）。投稿などは、作るときに足す |
+| 成功のログが、サービスが例外で終わったときに出ないか | 自動テスト。認証は `RequestLoggingApiTest`（ログインの失敗・使えないリフレッシュトークン）。投稿は `PostControllerTest`（保存の失敗＝500・403・404・400）、コメント・いいね・フォロー・プロフィールは各 `*ApiTest`（403・404・400・409）。`SuccessLogCommitTest` では、DB が拒んだとき（外部キーの違反）にも出ず、データも残らないことを見る |
+| 成功のログを出す時点で、DB の変更が確定しているか | 自動テスト（`SuccessLogCommitTest`）。ログが出た瞬間に、別の接続で DB の件数を読む（コメントの作成・投稿の削除と、`@Transactional` のある登録） |
+| 成功のログに決めた項目が付き、本文・表示名・自己紹介・画像の URL が出ないか | 自動テスト（`PostControllerTest`・`CommentApiTest`・`PostLikeApiTest`・`FollowApiTest`・`ProfileApiTest`）。`trace.id`・`user.id`・`event.action`・ID を見て、ログの出来事のすべての文字に本文などが無いことを見る。JSON で同じ項目が2つ出ないことは `LoggingConfigTest` |
 | 実際の出力 | `start-servers` スキルで起動して API を呼び、`logs/<日時>-backend.log` を見る |
 
 自動テストの一覧は、[テストの考え方](testing.md) の「5. 今あるテスト」に、作ったときに足す。

@@ -1,5 +1,7 @@
 package com.raisetimeline.profile.controller;
 
+import static com.raisetimeline.LogCapture.mdc;
+import static com.raisetimeline.LogCapture.value;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
@@ -10,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.nio.file.Path;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -31,9 +34,13 @@ import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequ
 import org.springframework.transaction.annotation.Transactional;
 
 import com.jayway.jsonpath.JsonPath;
+import com.raisetimeline.LogCapture;
 import com.raisetimeline.TestUsers;
 import com.raisetimeline.TestcontainersConfiguration;
 import com.raisetimeline.entity.User;
+
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.spi.ILoggingEvent;
 
 /**
  * プロフィールの表示と編集の API のテスト。
@@ -62,6 +69,19 @@ class ProfileApiTest {
 
 	private User taro;
 	private User hanako;
+
+	/** このアプリのログを、出来事のまま受け取る（成功のログのテストで使う） */
+	private LogCapture logs;
+
+	@BeforeEach
+	void startLogCapture() {
+		logs = LogCapture.app();
+	}
+
+	@AfterEach
+	void stopLogCapture() {
+		logs.close();
+	}
 
 	@BeforeEach
 	void setUp() {
@@ -205,6 +225,28 @@ class ProfileApiTest {
 		mockMvc.perform(get("/api/users/taro/posts")).andExpect(status().isUnauthorized());
 		mockMvc.perform(multipart(HttpMethod.PUT, "/api/profile").param("displayName", "a"))
 				.andExpect(status().isUnauthorized());
+	}
+
+	// ---------- 成功のログ（ログ設計書「10.2」） ----------
+
+	@Test
+	void 編集できたらINFOで処理の種類だけを出し表示名と自己紹介とアイコンのURLは出さない() throws Exception {
+		String iconUrl = iconOf(update(taro, "ログに出さない表示名", "taro", "ログに出さない自己紹介", icon(PNG))
+				.andExpect(status().isOk()));
+
+		ILoggingEvent event = logs.event("プロフィールを編集しました");
+		assertThat(event.getLevel()).isEqualTo(Level.INFO);
+		assertThat(value(event, "event.action")).isEqualTo("profile-update");
+		assertThat(mdc(event, "user.id")).isEqualTo(String.valueOf(taro.getId()));
+		assertThat(logs.everything()).doesNotContain("ログに出さない表示名").doesNotContain("ログに出さない自己紹介")
+				.doesNotContain(iconUrl);
+	}
+
+	@Test
+	void ほかの人が使っているユーザー名への編集は409で成功のログは出さない() throws Exception {
+		update(taro, "太郎", "HANAKO", "", null).andExpect(status().isConflict());
+
+		assertThat(logs.messages()).doesNotContain("プロフィールを編集しました");
 	}
 
 	// ---------- 手伝い ----------

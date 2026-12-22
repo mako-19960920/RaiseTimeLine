@@ -4,6 +4,8 @@ import java.time.LocalDateTime;
 
 import jakarta.validation.Valid;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -35,11 +37,16 @@ import io.swagger.v3.oas.annotations.tags.Tag;
  * - DELETE /api/posts/{id}：自分の投稿を削除する
  * - GET /api/posts/new-count?since=日時&tab=all|following：since より後に投稿された数を返す（タイムラインの新しい投稿のお知らせ）
  * 画像も送るので、作成と編集は JSON ではなく multipart/form-data で受け取る（@ModelAttribute）。
+ * 成功のログ（INFO）は、サービスが正常に戻ったあと（DB の変更が確定したあと）に出す。途中で例外が出たときは、
+ * ここまで来ないので出ない（ログ設計書「9. 成功のログとロールバック」）。値は ID だけで、本文・画像の URL は出さない。
+ * トレース ID とユーザー ID は、MDC で自動で付く
  */
 @Tag(name = "投稿")
 @RestController
 @RequestMapping("/api/posts")
 public class PostController {
+
+	private static final Logger log = LoggerFactory.getLogger(PostController.class);
 
 	private final PostService postService;
 
@@ -51,7 +58,9 @@ public class PostController {
 	@PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 	@ResponseStatus(HttpStatus.CREATED)
 	public PostResponse create(@AuthenticationPrincipal Long userId, @Valid @ModelAttribute PostRequest request) {
-		return postService.create(userId, request);
+		PostResponse post = postService.create(userId, request);
+		log.atInfo().addKeyValue("event.action", "post-create").addKeyValue("post.id", post.id()).log("投稿しました");
+		return post;
 	}
 
 	/** since は、画面に出ている一番新しい投稿の日時（例：2026-12-19T10:00:00.123456）。tab を付けなければ全体タイムライン */
@@ -73,7 +82,9 @@ public class PostController {
 	@PutMapping(path = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 	public PostResponse update(@AuthenticationPrincipal Long userId, @PathVariable Long id,
 			@Valid @ModelAttribute PostRequest request) {
-		return postService.update(userId, id, request);
+		PostResponse post = postService.update(userId, id, request);
+		log.atInfo().addKeyValue("event.action", "post-update").addKeyValue("post.id", id).log("投稿を編集しました");
+		return post;
 	}
 
 	@Operation(summary = "自分の投稿を削除する")
@@ -81,5 +92,6 @@ public class PostController {
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	public void delete(@AuthenticationPrincipal Long userId, @PathVariable Long id) {
 		postService.delete(userId, id);
+		log.atInfo().addKeyValue("event.action", "post-delete").addKeyValue("post.id", id).log("投稿を削除しました");
 	}
 }

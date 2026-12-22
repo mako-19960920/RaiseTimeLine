@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
 
 import org.slf4j.LoggerFactory;
 import org.slf4j.event.KeyValuePair;
@@ -20,6 +21,8 @@ import ch.qos.logback.core.AppenderBase;
 public final class LogCapture extends AppenderBase<ILoggingEvent> implements AutoCloseable {
 
 	private final List<ILoggingEvent> events = new CopyOnWriteArrayList<>();
+	private volatile Consumer<ILoggingEvent> onAppend = event -> {
+	};
 	private final Logger logger;
 
 	private LogCapture(String loggerName) {
@@ -43,12 +46,21 @@ public final class LogCapture extends AppenderBase<ILoggingEvent> implements Aut
 		// その時点の MDC・文・スレッド名を、出来事の中に写し取る（あとで MDC が空になっても、そのときの値を見られるように）
 		event.prepareForDeferredProcessing();
 		events.add(event);
+		onAppend.accept(event);
 	}
 
 	@Override
 	public void close() {
 		logger.detachAppender(this);
 		stop();
+	}
+
+	/**
+	 * ログが出た瞬間に動かす処理を決める（例：その瞬間の DB の状態を、別の接続から読む）。
+	 * Logback は、ここで起きた例外を飲み込むので、確かめたい値は外の変数に入れて、テストの本体で確かめる
+	 */
+	public void onAppend(Consumer<ILoggingEvent> action) {
+		this.onAppend = action;
 	}
 
 	public List<ILoggingEvent> events() {

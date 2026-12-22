@@ -1,5 +1,7 @@
 package com.raisetimeline.like.controller;
 
+import static com.raisetimeline.LogCapture.mdc;
+import static com.raisetimeline.LogCapture.value;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -9,6 +11,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,9 +27,12 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.raisetimeline.LogCapture;
 import com.raisetimeline.TestUsers;
 import com.raisetimeline.TestcontainersConfiguration;
 import com.raisetimeline.entity.User;
+
+import ch.qos.logback.classic.spi.ILoggingEvent;
 
 /**
  * 投稿へのいいねの API のテスト（docs/features/like.md の 2.1〜2.4・5）。
@@ -50,6 +56,19 @@ class PostLikeApiTest {
 	private User taro;
 	private User hanako;
 	private long postId;
+
+	/** このアプリのログを、出来事のまま受け取る（成功のログのテストで使う） */
+	private LogCapture logs;
+
+	@BeforeEach
+	void startLogCapture() {
+		logs = LogCapture.app();
+	}
+
+	@AfterEach
+	void stopLogCapture() {
+		logs.close();
+	}
 
 	@BeforeEach
 	void setUp() {
@@ -164,6 +183,24 @@ class PostLikeApiTest {
 		return jdbc.queryForObject("INSERT INTO posts (user_id, content) VALUES (?, ?) RETURNING id", Long.class,
 				user.getId(), content);
 	}
+	// ---------- 成功のログ（ログ設計書「10.2」） ----------
+
+	@Test
+	void いいねと取り消しができたらINFOで投稿のIDを出し無い投稿では出さない() throws Exception {
+		perform(hanako, post("/api/posts/{id}/like", postId)).andExpect(status().isOk());
+		perform(hanako, delete("/api/posts/{id}/like", postId)).andExpect(status().isOk());
+
+		ILoggingEvent like = logs.event("いいねしました");
+		assertThat(value(like, "event.action")).isEqualTo("post-like");
+		assertThat(value(like, "post.id")).isEqualTo(postId);
+		assertThat(mdc(like, "user.id")).isEqualTo(String.valueOf(hanako.getId()));
+		assertThat(value(logs.event("いいねを取り消しました"), "event.action")).isEqualTo("post-unlike");
+
+		logs.clear();
+		perform(hanako, post("/api/posts/999999/like")).andExpect(status().isNotFound());
+		assertThat(logs.messages()).doesNotContain("いいねしました");
+	}
+
 
 	private int likeCount() {
 		return jdbc.queryForObject("SELECT COUNT(*) FROM likes", Integer.class);
