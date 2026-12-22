@@ -2,7 +2,7 @@
 
 バックエンド（Spring Boot）が出すログの決まりをまとめた文書。障害が起きたときに、ログから「いつ・だれの・どのリクエストで・何が起きたか」をたどれるようにする。監視と障害対応の決まりは、運用監視設計書（作成予定）に書く。
 
-> **今の状態**：この文書は設計だけで、まだ作っていない。JSON の形と環境ごとの切り替え、リクエストの追跡と認証のログ、投稿・コメントなどのログの順に作る。作ったものから「10. 出すログの一覧」の「状態」を直し、「3.2」に実際の出力の例を載せる。
+> **今の状態**：ログの形（JSON と文字）、環境ごとの切り替え、例外の文からもらさない設定（3・4・5・8 章）は作った。リクエストの追跡と認証のログ、投稿・コメントなどのログ（7・10 章の「未作成」）は、これから作る。作ったものから「10. 出すログの一覧」の「状態」を直す。
 
 ## 1. 目的
 
@@ -41,29 +41,23 @@
 - JSON は、Spring Boot 4.0 に入っている構造化ログの機能（`logging.structured.format.console: ecs`）で出す。ライブラリは足さない
 - 開発の文字のログにも、本番の JSON と同じ情報（トレース ID・ユーザー ID・処理時間など）を出す。どちらの形でも、同じように追える
 
-本番の JSON のイメージ（1件を見やすく折り返したもの。実際は1行。作ったら実際の出力に差し替える）：
+本番の JSON の実際の出力（自動テストで、トレース ID・ユーザー ID と `post.id` を付けて INFO を1行出したもの。実際は1行）：
 
 ```json
-{
-  "@timestamp": "2026-12-22T01:15:30.123Z",
-  "log": { "level": "INFO", "logger": "com.raisetimeline.config.RequestLoggingFilter" },
-  "process": { "pid": 12345, "thread": { "name": "http-nio-8080-exec-1" } },
-  "service": { "name": "raise-timeline-backend", "environment": "production" },
-  "message": "リクエストを処理しました",
-  "trace": { "id": "4bf92f3577b34da6a3ce929d0e0e4736" },
-  "user": { "id": "42" },
-  "http": { "request": { "method": "GET" }, "response": { "status_code": 200 } },
-  "url": { "path": "/api/timeline/all" },
-  "event": { "duration": 12345678 },
-  "ecs": { "version": "8.11" }
-}
+{"@timestamp":"2026-12-22T06:14:05.434120100Z","log":{"level":"INFO","logger":"com.raisetimeline.config.LoggingConfigTest"},"process":{"pid":12112,"thread":{"name":"Test worker"}},"service":{"name":"raise-timeline-backend","environment":"production","node":{}},"message":"JSONのログの確認","user":{"id":"42"},"trace":{"id":"0af7651916cd43dd8448eb211c80319c"},"post":{"id":10},"ecs":{"version":"8.11"}}
 ```
 
-開発の文字のログのイメージ（1行。作ったら実際の出力に差し替える）：
+開発の文字のログの実際の出力（同じ内容を文字の形で出したもの）：
 
 ```text
-2026-12-22T10:15:30.123+09:00  INFO 12345 --- [raise-timeline-backend] [nio-8081-exec-1] [trace.id=4bf92f3577b34da6a3ce929d0e0e4736 user.id=42] c.r.config.RequestLoggingFilter : リクエストを処理しました http.request.method=GET url.path=/api/timeline/all http.response.status_code=200 event.duration=12345678
+2026-12-22T15:14:06.065+09:00  INFO 12112 --- [raise-timeline-backend] [    Test worker] [trace.id=0af7651916cd43dd8448eb211c80319c user.id=42] c.r.config.LoggingConfigTest             : 文字のログの確認 post.id=10
 ```
+
+- 点の付いた名前は、JSON では入れ子（`"log":{"level":"INFO"}`）で出る
+- 例外を渡すと、JSON では `error.type`・`error.message`・`error.stack_trace` に入り、スタックトレースも1行の JSON に収まる
+- リクエストの外（起動のときなど）のログは、トレース ID とユーザー ID が無いので、文字のログでは `[trace.id= user.id=]` と空になり、JSON では項目が出ない
+- `service.node` は、空（`{}`）で出る（Spring Boot の標準の動き。ノードの名前を設定していないため）
+- リクエストの終わりのログ（これから作る）は、上の項目に `http.request.method`・`url.path`・`http.response.status_code`・`event.duration` が足される
 
 ## 4. 環境ごとの切り替え
 
@@ -77,7 +71,9 @@
 
 - Spring Boot と、ほかのライブラリ（Spring・Tomcat・HikariCP など）のレベルは、標準の `INFO` のままにする
 - DB を使う部品（Mapper。`com.raisetimeline.<機能>.repository`）は、`LOG_LEVEL` が `DEBUG` でも `INFO` に固定する。MyBatis は、`DEBUG` にすると SQL と値（メールアドレス・パスワードのハッシュ・トークンのハッシュなど）を出すため（「8. 出さない情報」）
-- 空の `LOG_FORMAT` で文字のログになることは、作るときに確かめる。うまくいかないときは、Spring Boot が直接読む環境変数 `LOGGING_STRUCTURED_FORMAT_CONSOLE` で切り替える形にして、この表を直す
+- `LOG_FORMAT` が空のときは、Spring Boot が文字のログを使う（形の名前が空なら、構造化ログにしない作りになっている）
+- 開発中に `.env` に書くときは、空のまま（`LOG_LEVEL=`）でよい。起動スクリプトは空の値を飛ばすので、書かないのと同じになる
+- 文字のログの形は、`logging.pattern.console` に書く。Spring Boot の標準の形に、トレース ID・ユーザー ID（`%X{trace.id}`・`%X{user.id}`）と key-value（`%kvp{NONE}`）を足したもの
 
 ## 5. 1行のログの項目
 
@@ -99,7 +95,7 @@
 | エラー | `error.type`・`error.message`・`error.stack_trace` | 例外をログに渡したときに自動 |
 | スレッド・プロセス | `process.thread.name`・`process.pid` | 自動 |
 
-- 点の付いた名前（`log.level` など）は、JSON では入れ子（`"log": { "level": ... }`）になる。どちらの書き方も ECS では同じ意味で、Datadog などもどちらも読める。実際にどちらで出るかは、作るときに確かめる
+- 点の付いた名前（`log.level` など）は、JSON では入れ子（`"log": { "level": ... }`）で出る（「3.2」の実際の出力）。ECS では、点の付いた名前のまま書いても同じ意味で、Datadog などもどちらも読める
 - 値は、ログを書く所で SLF4J の key-value（`log.atInfo().addKeyValue("post.id", id)`）で付ける。JSON では項目になり、文字のログでは `post.id=10` の形で後ろに付く。トレース ID とユーザー ID は、SLF4J の MDC（そのリクエストのすべてのログに自動で付く値）に入れる
 - ECS に無い項目（`post.id`・`comment.id`）は、このアプリで決めた名前にする
 
@@ -251,10 +247,11 @@
 
 | 確かめること | 方法 |
 | --- | --- |
-| 本番の形で、1行ずつ JSON として読め、必要な項目があるか | 自動テスト。`LOG_FORMAT=ecs` にして出力を受け取り、JSON として読む |
-| 開発の形で、文字のログになるか | 自動テスト |
-| `LOG_LEVEL` でレベルが切り替わり、`DEBUG` でも SQL と値が出ないか | 自動テスト |
-| 例外の文とスタックトレースに、メールアドレスなどの値が出ないか | 自動テスト。本物の DB で重複のエラーを起こし、例外の文と ERROR のログを見る |
+| 本番の形で、1行ずつ JSON として読め、必要な項目があるか | 自動テスト（`LoggingConfigTest`）。`LOG_FORMAT=ecs` にして出力を受け取り、JSON として読む |
+| 開発の形で、文字のログになるか | 自動テスト（`LoggingConfigTest`） |
+| `LOG_LEVEL` でレベルが切り替わり、`DEBUG` でも SQL と値が出ないか | 自動テスト（`LoggingConfigTest`・`ExceptionLeakTest`）。すべての Mapper のロガーが INFO のままかも見る |
+| 例外の文とスタックトレースに、メールアドレスなどの値が出ないか | 自動テスト（`ExceptionLeakTest`）。本物の DB で重複と CHECK の違反を起こし、例外の文と、実際に出る ERROR のログ（文字と JSON）を見る |
+| `logServerErrorDetail=false` でも、制約の名前で見分ける処理が動くか | 自動テスト（`ExceptionLeakTest`）。本物のサービスと DB で、「確かめたあと、同じ瞬間に…」の場合を起こす |
 | 1つのリクエストのログに同じトレース ID が付き、終わると MDC が空になるか | 自動テスト |
 | パスワード・トークン・メールアドレス・Cookie が、どのログにも出ないか | 自動テスト。登録・ログイン・トークンの更新・ログアウトを呼んで、出力を探す |
 | 成功のログが、サービスが例外で終わったときに出ないか | 自動テスト。サービスが例外を投げる場合（保存の失敗など）を作る |
