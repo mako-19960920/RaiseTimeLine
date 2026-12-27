@@ -64,6 +64,11 @@ RaiseTimeLine/
 │       │   ├── config/          # Spring Security・Tomcat・API 仕様書と、画像を表示するための設定
 │       │   └── entity/          # テーブルの1行を表すクラス
 │       └── resources/           # application.yml と、テーブルの作成（db/migration/）、SQL（mapper/）
+├── performance/       # パフォーマンステスト（k6）。自分で実行したときだけ動く
+│   ├── run-perf.ps1             # 入口。準備 → テスト → 片付けを順に行う
+│   ├── seed.sql                 # テスト用のデータを作る SQL（専用の DB にだけ流す）
+│   ├── k6/                      # k6 のスクリプト（API の呼び出し方、結果のまとめ）
+│   └── results/                 # 結果の HTML と JSON（Git の対象外）
 ├── terraform/         # インフラ構成 (AWS / Terraform)
 ├── docs/              # 設計ドキュメント
 │   ├── requirements.md          # 要件定義書
@@ -346,6 +351,34 @@ npm run build    # 型のチェックとビルド
 - DB・API・画面のサーバーが動いていなくても、テストできます
 - 最後に「Tests  N passed」が出れば、すべて成功です。失敗したテストがあると、「N failed」と、その名前と理由が出ます
 - 新しいライブラリが足されたあとは、画面のサーバーを止めてから、先に `npm ci` を動かします
+
+### 5. パフォーマンステストをする（使うときだけ）
+
+[k6](https://grafana.com/docs/k6/latest/) という道具で、API を呼びます。`gradlew check` や `npm test` では動かず、下のコマンドを実行したときだけ動きます。
+
+最初に1回だけ、k6 を入れます。
+
+```powershell
+winget install --id GrafanaLabs.k6 --version 2.4.0
+```
+
+`RaiseTimeLine` フォルダで実行します（1〜2分）。
+
+```powershell
+powershell -ExecutionPolicy Bypass -File performance\run-perf.ps1 -Type smoke
+```
+
+| 指定 | 内容 |
+| --- | --- |
+| `-Type smoke` | 1人で、測る対象の API を数回ずつ呼び、正しく動くかを確かめる（速さの合否は付けない） |
+| `-Type cleanup` | 途中で強制終了したときの片付けだけを行う |
+| `-KeepData` | 終わっても、テスト用のデータを消さない（調べ終わったら `-Type cleanup` で消す） |
+
+- 動いているサーバーを止めて、専用の DB（`raisetimeline_perf`）につないだ API を起動します。ポートは同じなので、**テスト中はアプリを使わないでください**
+- 終わると、専用の DB を消し、開発用の DB につないだサーバーを起動し直します。失敗したときや Ctrl+C で止めたときも同じです
+- ウィンドウを閉じるなどで強制終了すると、片付けが動きません。API が専用の DB につながったまま残ることがあり、そのまま投稿すると片付けで消えるので、**先に `-Type cleanup` を実行してください**
+- 開発用の DB には書き込みません。テスト中は S3 を使わない設定で API を起動し、画像も送らないので、AWS には通信しません
+- 結果は `performance/results/` の HTML をブラウザで開いて見ます
 
 ### ポート（変えないこと）
 
