@@ -29,3 +29,6 @@ build/
 # OS・エディタ
 .DS_Store
 Thumbs.db
+
+# パフォーマンステストの結果（HTML・JSON）
+performance/results/
